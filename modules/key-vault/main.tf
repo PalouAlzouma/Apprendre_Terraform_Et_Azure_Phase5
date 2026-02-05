@@ -17,6 +17,10 @@ terraform {
       source  = "hashicorp/random"
       version = "~> 3.0"
     }
+    time = {
+      source  = "hashicorp/time"
+      version = "~> 0.9"
+    }
   }
 }
 
@@ -62,6 +66,34 @@ resource "azurerm_key_vault" "main" {
 }
 
 # ========================================
+# RBAC: Key Vault Administrator pour le déployeur
+# ========================================
+# Permet à Terraform de créer les secrets
+
+resource "azurerm_role_assignment" "deployer_admin" {
+  scope                = azurerm_key_vault.main.id
+  role_definition_name = "Key Vault Administrator"
+  principal_id         = data.azurerm_client_config.current.object_id
+
+  depends_on = [
+    azurerm_key_vault.main
+  ]
+}
+
+# ========================================
+# DÉLAI DE PROPAGATION RBAC
+# ========================================
+# Attendre 60 secondes pour que les permissions RBAC se propagent
+
+resource "time_sleep" "wait_for_rbac" {
+  create_duration = "60s"
+
+  depends_on = [
+    azurerm_role_assignment.deployer_admin
+  ]
+}
+
+# ========================================
 # SECRETS
 # ========================================
 
@@ -86,7 +118,7 @@ resource "azurerm_key_vault_secret" "db_password" {
   )
 
   depends_on = [
-    azurerm_key_vault.main
+    time_sleep.wait_for_rbac
   ]
 }
 
@@ -111,21 +143,6 @@ resource "azurerm_key_vault_secret" "api_key" {
   )
 
   depends_on = [
-    azurerm_key_vault.main
-  ]
-}
-
-# ========================================
-# RBAC: Key Vault Administrator pour le déployeur
-# ========================================
-# Permet à Terraform de créer les secrets
-
-resource "azurerm_role_assignment" "deployer_admin" {
-  scope                = azurerm_key_vault.main.id
-  role_definition_name = "Key Vault Administrator"
-  principal_id         = data.azurerm_client_config.current.object_id
-
-  depends_on = [
-    azurerm_key_vault.main
+    time_sleep.wait_for_rbac
   ]
 }
