@@ -71,7 +71,8 @@ module "key_vault" {
   sku_name                       = var.key_vault_sku
   soft_delete_retention_days     = var.key_vault_soft_delete_days
   purge_protection_enabled       = var.key_vault_purge_protection
-  public_network_access_enabled  = false  # Accès uniquement via Private Endpoint
+  public_network_access_enabled  = true  # true pour DEV pour permettre l'accès depuis Internet
+                                    #false  # Accès uniquement via Private Endpoint
 
   tags = var.tags
 
@@ -121,7 +122,8 @@ module "storage" {
 
   account_tier                  = "Standard"
   replication_type              = var.storage_replication_type
-  public_network_access_enabled = false  # Accès uniquement via Private Endpoint
+  public_network_access_enabled = true # true pour DEV pour permettre l'accès depuis Internet
+                                  #false  # Accès uniquement via Private Endpoint
 
   enable_versioning                    = true
   blob_soft_delete_retention_days      = 7
