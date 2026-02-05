@@ -126,8 +126,8 @@ git push -u origin main
 **IMPORTANT : Avant de pousser, personnaliser :**
 
 1. **environments/dev/terraform.tfvars** :
-   - Remplacer `key_vault_name = "kv-security-dev-xxxxx"` par un nom unique
-   - Remplacer `storage_account_name = "stsecuritydevxxxxx"` par un nom unique
+   - Remplacer `key_vault_name = "kv-security-dev-xxxxx"` par un nom unique (en remplaçant le sufixe que j'ai mis, si vous le voulez en générant un nouveau avec le script ci-dessosu)
+   - Remplacer `storage_account_name = "stsecuritydevxxxxx"` par un nom unique (en remplaçant le sufixe que j'ai mis, si vous le voulez en générant un nouveau avec le script ci-dessosu)
 
 2. **environments/staging/terraform.tfvars** :
    - Même chose pour staging
