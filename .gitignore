@@ -1,0 +1,150 @@
+# ========================================
+# .gitignore - Phase 5
+# ========================================
+
+# ========================================
+# Terraform
+# ========================================
+
+# Local .terraform directories
+**/.terraform/*
+
+# .tfstate files (car on utilise TFC remote state)
+*.tfstate
+*.tfstate.*
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Exclude all .tfvars files (peuvent contenir des secrets)
+*.tfvars
+*.tfvars.json
+
+# SAUF les fichiers d'exemple
+!*.tfvars.example
+
+# Override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Ignore CLI configuration files
+.terraformrc
+terraform.rc
+
+# ========================================
+# SSH Keys
+# ========================================
+
+*.pem
+*.key
+id_rsa*
+*.pub
+
+# ========================================
+# Secrets et Credentials
+# ========================================
+
+# Fichiers secrets
+secrets.txt
+credentials.txt
+passwords.txt
+
+# Variables d'environnement
+.env
+.env.local
+.env.*.local
+
+# Azure credentials
+.azure/
+
+# ========================================
+# IDE et Éditeurs
+# ========================================
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# ========================================
+# OS
+# ========================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux
+*~
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ========================================
+# Logs et Temporaires
+# ========================================
+
+# Log files
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# ========================================
+# Scripts Output
+# ========================================
+
+# Output des scripts
+*.output
+*.result
+
+# ========================================
+# Azure
+# ========================================
+
+# Azure CLI logs
+.azure-cli/
+
+# ========================================
+# Backup Files
+# ========================================
+
+*.bak
+*.backup
+*~
+
+# ========================================
+# Test Results
+# ========================================
+
+test-results/
+*.test
