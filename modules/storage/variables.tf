@@ -97,12 +97,6 @@ variable "container_names" {
   default     = []
 }
 
-variable "managed_identity_principal_id" {
-  description = "Principal ID de la Managed Identity pour accès RBAC"
-  type        = string
-  default     = null
-}
-
 variable "tags" {
   description = "Tags à appliquer aux ressources"
   type        = map(string)

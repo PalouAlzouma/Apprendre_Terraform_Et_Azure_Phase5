@@ -69,18 +69,6 @@ resource "azurerm_storage_container" "containers" {
   for_each = toset(var.container_names)
 
   name                  = each.value
-  storage_account_name = azurerm_storage_account.main.name
+  storage_account_name  = azurerm_storage_account.main.name
   container_access_type = "private"
-}
-
-# ========================================
-# RBAC: Storage Blob Data Reader pour Managed Identity
-# ========================================
-
-resource "azurerm_role_assignment" "identity_blob_reader" {
-  count = var.managed_identity_principal_id != null ? 1 : 0
-
-  scope                = azurerm_storage_account.main.id
-  role_definition_name = "Storage Blob Data Reader"
-  principal_id         = var.managed_identity_principal_id
 }

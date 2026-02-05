@@ -68,8 +68,6 @@ module "key_vault" {
   purge_protection_enabled       = var.key_vault_purge_protection
   public_network_access_enabled  = false
 
-  managed_identity_principal_id = module.managed_identity.principal_id
-
   tags = var.tags
 
   depends_on = [
@@ -125,8 +123,6 @@ module "storage" {
   container_soft_delete_retention_days = 30
 
   container_names = ["logs", "backups", "config", "archives"]
-
-  managed_identity_principal_id = module.managed_identity.principal_id
 
   tags = var.tags
 
@@ -217,5 +213,34 @@ module "bastion" {
 
   depends_on = [
     module.networking
+  ]
+}
+
+# ========================================
+# ROLE ASSIGNMENTS
+# ========================================
+# Créés en dehors des modules pour éviter les dépendances circulaires
+
+# RBAC: Key Vault Secrets User pour la VM
+resource "azurerm_role_assignment" "vm_keyvault_secrets_user" {
+  scope                = module.key_vault.id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = module.managed_identity.principal_id
+
+  depends_on = [
+    module.key_vault,
+    module.managed_identity
+  ]
+}
+
+# RBAC: Storage Blob Data Reader pour la VM
+resource "azurerm_role_assignment" "vm_storage_blob_reader" {
+  scope                = module.storage.id
+  role_definition_name = "Storage Blob Data Reader"
+  principal_id         = module.managed_identity.principal_id
+
+  depends_on = [
+    module.storage,
+    module.managed_identity
   ]
 }

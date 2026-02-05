@@ -57,12 +57,6 @@ variable "allowed_ip_ranges" {
   default     = []
 }
 
-variable "managed_identity_principal_id" {
-  description = "Principal ID de la Managed Identity pour accès aux secrets"
-  type        = string
-  default     = null
-}
-
 variable "tags" {
   description = "Tags à appliquer aux ressources"
   type        = map(string)

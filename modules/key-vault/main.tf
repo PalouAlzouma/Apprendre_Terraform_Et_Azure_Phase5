@@ -129,20 +129,3 @@ resource "azurerm_role_assignment" "deployer_admin" {
     azurerm_key_vault.main
   ]
 }
-
-# ========================================
-# RBAC: Key Vault Secrets User pour Managed Identity
-# ========================================
-# Permet aux VMs de lire les secrets
-
-resource "azurerm_role_assignment" "identity_secrets_user" {
-  count = var.managed_identity_principal_id != null ? 1 : 0
-
-  scope                = azurerm_key_vault.main.id
-  role_definition_name = "Key Vault Secrets User"
-  principal_id         = var.managed_identity_principal_id
-
-  depends_on = [
-    azurerm_key_vault.main
-  ]
-}
