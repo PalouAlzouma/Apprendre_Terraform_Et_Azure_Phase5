@@ -1,7 +1,11 @@
 # ========================================
 # MODULE: STORAGE
 # ========================================
-# Crée un Storage Account sécurisé
+# Crée un Storage Account sécurisé avec :
+# - Versioning activé
+# - Soft delete pour blobs et containers
+# - HTTPS obligatoire
+# - Accès public configurable (DEV vs PROD)
 
 terraform {
   required_providers {
@@ -47,7 +51,44 @@ resource "azurerm_storage_account" "main" {
     }
   }
 
-  # # Network rules (si accès public activé)
+  # ========================================
+  # FIREWALL / NETWORK RULES
+  # ========================================
+  # ⚠️ SECTION COMMENTÉE - IMPORTANT À COMPRENDRE
+  # 
+  # Cette section est volontairement commentée pour éviter les erreurs 403
+  # lors du déploiement depuis Terraform Cloud en environnement DEV.
+  # 
+  # PROBLÈME RENCONTRÉ :
+  # Quand public_network_access_enabled = true ET network_rules est activé,
+  # Azure crée un firewall avec default_action = "Deny" qui bloque TOUTES
+  # les connexions sauf celles provenant des IPs/subnets autorisés.
+  # 
+  # Terraform Cloud (qui déploie depuis AWS) utilise des IPs dynamiques
+  # qu'il est impossible de maintenir dans une liste blanche stable.
+  # Résultat : Erreur 403 "AuthorizationFailure" lors de la création des containers.
+  # 
+  # ARCHITECTURE PAR ENVIRONNEMENT :
+  # 
+  # DEV (apprentissage) :
+  #   - public_network_access_enabled = true
+  #   - network_rules DÉSACTIVÉ (cette section commentée)
+  #   - Private Endpoint créé et fonctionnel (pour apprendre)
+  #   → Les 2 méthodes d'accès coexistent
+  # 
+  # STAGING/PROD (sécurité maximale) :
+  #   - public_network_access_enabled = false
+  #   - network_rules N/A (pas d'accès public = pas de firewall nécessaire)
+  #   - Private Endpoint UNIQUEMENT
+  #   → Zero-Trust : aucun accès depuis Internet
+  # 
+  # QUAND ACTIVER CETTE SECTION ?
+  # Si vous déployez depuis une machine locale avec une IP fixe ou via
+  # un self-hosted agent Azure DevOps/GitHub Actions dans un VNet,
+  # vous pouvez décommenter cette section et configurer :
+  #   - allowed_ip_ranges : vos IPs publiques
+  #   - allowed_subnet_ids : vos subnets Azure autorisés
+  # 
   # dynamic "network_rules" {
   #   for_each = var.public_network_access_enabled ? [1] : []
   #   content {
