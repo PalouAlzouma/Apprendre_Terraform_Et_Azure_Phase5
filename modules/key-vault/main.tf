@@ -52,15 +52,15 @@ resource "azurerm_key_vault" "main" {
   # Désactiver l'accès public (sera accessible via Private Endpoint)
   public_network_access_enabled = var.public_network_access_enabled
 
-  # Firewall (si accès public activé)
-  dynamic "network_acls" {
-    for_each = var.public_network_access_enabled ? [1] : []
-    content {
-      default_action = "Deny"
-      bypass         = "AzureServices"
-      ip_rules       = var.allowed_ip_ranges
-    }
-  }
+  # # Firewall (si accès public activé)
+  # dynamic "network_acls" {
+  #   for_each = var.public_network_access_enabled ? [1] : []
+  #   content {
+  #     default_action = "Deny"
+  #     bypass         = "AzureServices"
+  #     ip_rules       = var.allowed_ip_ranges
+  #   }
+  # }
 
   tags = var.tags
 }

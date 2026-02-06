@@ -71,7 +71,7 @@ module "key_vault" {
   sku_name                       = var.key_vault_sku
   soft_delete_retention_days     = var.key_vault_soft_delete_days
   purge_protection_enabled       = var.key_vault_purge_protection
-  public_network_access_enabled  = true  # true pour DEV pour permettre l'accès depuis Internet
+  public_network_access_enabled  = true  # true pour DEV pour permettre l'accès depuis Internet (A ne pas faire en PROD ni en Staging)
                                     #false  # Accès uniquement via Private Endpoint
 
   tags = var.tags
@@ -122,7 +122,8 @@ module "storage" {
 
   account_tier                  = "Standard"
   replication_type              = var.storage_replication_type
-  public_network_access_enabled = true # true pour DEV pour permettre l'accès depuis Internet
+  public_network_access_enabled = true # true pour DEV pour permettre l'accès depuis Internet (A ne pas faire en PROD ni en Staging)
+                                    #
                                   #false  # Accès uniquement via Private Endpoint
 
   enable_versioning                    = true
@@ -183,7 +184,7 @@ module "compute" {
   subnet_id              = module.networking.subnet_vms_id
   managed_identity_ids   = [module.managed_identity.id]
   
-  enable_public_ip       = false  # ✅ PAS d'IP publique, utiliser Bastion uniquement
+  enable_public_ip       = false  # PAS d'IP publique, utiliser Bastion uniquement
   
   os_disk_storage_type   = var.os_disk_storage_type
   os_disk_size_gb        = 30

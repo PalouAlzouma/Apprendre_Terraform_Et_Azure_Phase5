@@ -47,16 +47,16 @@ resource "azurerm_storage_account" "main" {
     }
   }
 
-  # Network rules (si accès public activé)
-  dynamic "network_rules" {
-    for_each = var.public_network_access_enabled ? [1] : []
-    content {
-      default_action             = "Deny"
-      bypass                     = ["AzureServices"]
-      ip_rules                   = var.allowed_ip_ranges
-      virtual_network_subnet_ids = var.allowed_subnet_ids
-    }
-  }
+  # # Network rules (si accès public activé)
+  # dynamic "network_rules" {
+  #   for_each = var.public_network_access_enabled ? [1] : []
+  #   content {
+  #     default_action             = "Deny"
+  #     bypass                     = ["AzureServices"]
+  #     ip_rules                   = var.allowed_ip_ranges
+  #     virtual_network_subnet_ids = var.allowed_subnet_ids
+  #   }
+  # }
 
   tags = var.tags
 }
