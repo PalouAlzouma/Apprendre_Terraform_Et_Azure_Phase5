@@ -1,4 +1,4 @@
-# Phase 5 - Sécurité Partie 1
+# Phase 5 : Sécurité Partie 1
 
 Infrastructure Azure sécurisée avec Key Vault, Managed Identity, Private Endpoints et RBAC.
 
