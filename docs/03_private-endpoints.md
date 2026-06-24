@@ -2,9 +2,9 @@
 
 ## Qu'est-ce qu'un Private Endpoint ?
 
-Un **Private Endpoint** est une interface réseau qui connecte de manière privée une ressource Azure PaaS (comme Key Vault ou Storage) à votre Virtual Network.
+Un Private Endpoint est une interface réseau qui connecte de manière privée une ressource Azure PaaS (comme Key Vault ou Storage) à votre Virtual Network.
 
-**Principe :** Le service PaaS obtient une IP privée dans votre VNet, éliminant l'exposition Internet.
+Principe : le service PaaS obtient une IP privée dans votre VNet, éliminant l'exposition Internet.
 
 ---
 
@@ -18,12 +18,12 @@ Un **Private Endpoint** est une interface réseau qui connecte de manière priv�
 │ 10.0.1.4 │        │                              │kv-prod.vault │
 └──────────┘        │                              │ .azure.net   │
                     │                              └──────────────┘
-                    │   Internet                          ▲
+                    │   Internet                          ^
                     └────────────────────────────────────┘
                          Exposition publique
 ```
 
-**Problèmes :**
+Problèmes :
 
 - Key Vault accessible depuis Internet
 - Trafic sort du réseau Azure
@@ -47,13 +47,13 @@ Un **Private Endpoint** est une interface réseau qui connecte de manière priv�
                                       │
                               Private Link
                                       │
-                            ┌─────────▼─────────┐
+                            ┌─────────+─────────┐
                             │    Key Vault      │
                             │  kv-prod (private)│
                             └───────────────────┘
 ```
 
-**Avantages :**
+Avantages :
 
 - Accès uniquement via IP privée
 - Trafic reste dans le backbone Azure
@@ -68,16 +68,11 @@ Un **Private Endpoint** est une interface réseau qui connecte de manière priv�
 
 ```
 1. Créer un Private Endpoint dans votre subnet
-   ↓
-2. Azure crée une carte réseau virtuelle (NIC)
-   ↓
-3. Cette NIC obtient une IP privée (ex: 10.0.2.4)
-   ↓
-4. Azure configure Private Link vers le service PaaS
-   ↓
-5. DNS privé résout kv-prod.vault.azure.net → 10.0.2.4
-   ↓
-6. Trafic reste entièrement privé
+2. -> Azure crée une carte réseau virtuelle (NIC)
+3. -> Cette NIC obtient une IP privée (ex: 10.0.2.4)
+4. -> Azure configure Private Link vers le service PaaS
+5. -> DNS privé résout kv-prod.vault.azure.net -> 10.0.2.4
+6. -> Trafic reste entièrement privé
 ```
 
 ---
@@ -100,7 +95,7 @@ Un **Private Endpoint** est une interface réseau qui connecte de manière priv�
 
 ### Security
 
-- **Azure Key Vault**
+- Azure Key Vault
 - App Configuration
 
 ### Analytics
@@ -177,7 +172,7 @@ resource "azurerm_private_dns_a_record" "keyvault" {
 
 ### Pourquoi Nécessaire ?
 
-**Sans DNS privé :**
+Sans DNS privé :
 
 ```bash
 # Résolution DNS publique
@@ -185,7 +180,7 @@ nslookup kv-security-prod.vault.azure.net
 # Retourne : 52.123.45.67 (IP publique)
 ```
 
-**Avec DNS privé :**
+Avec DNS privé :
 
 ```bash
 # Résolution DNS privée
@@ -197,14 +192,14 @@ nslookup kv-security-prod.vault.azure.net
 
 ### Zones DNS par Service
 
-| Service          | Zone DNS Privée                           |
-| ---------------- | ----------------------------------------- |
-| **Key Vault**    | `privatelink.vaultcore.azure.net`         |
-| **Blob Storage** | `privatelink.blob.core.windows.net`       |
-| **File Storage** | `privatelink.file.core.windows.net`       |
-| **SQL Database** | `privatelink.database.windows.net`        |
-| **PostgreSQL**   | `privatelink.postgres.database.azure.com` |
-| **Cosmos DB**    | `privatelink.documents.azure.com`         |
+| Service      | Zone DNS Privée                           |
+| ------------ | ----------------------------------------- |
+| Key Vault    | `privatelink.vaultcore.azure.net`         |
+| Blob Storage | `privatelink.blob.core.windows.net`       |
+| File Storage | `privatelink.file.core.windows.net`       |
+| SQL Database | `privatelink.database.windows.net`        |
+| PostgreSQL   | `privatelink.postgres.database.azure.com` |
+| Cosmos DB    | `privatelink.documents.azure.com`         |
 
 ---
 
@@ -319,7 +314,7 @@ az keyvault secret show \
 ### Depuis Internet (devrait échouer)
 
 ```bash
-# Depuis votre machine locale
+# Depuis votre ordinateur local
 curl -v https://kv-security-prod.vault.azure.net
 
 # Erreur attendue : Connection timeout ou Forbidden
@@ -333,21 +328,21 @@ curl -v https://kv-security-prod.vault.azure.net
 
 ```
 VNet DEV (10.0.0.0/16)              VNet PROD (10.2.0.0/16)
-       │                                    │
-       │                                    │
-       │  Peering                           │  Peering
-       └────────────────┬───────────────────┘
-                        │
-                        │
+       |                                    |
+       |                                    |
+       |  Peering                           |  Peering
+       +────────────────┬───────────────────+
+                        |
+                        |
                  Private Endpoint
-                        │
+                        |
                     Key Vault
 ```
 
-**Configuration DNS nécessaire :**
+Configuration DNS nécessaire :
 
-- Lier la Private DNS Zone aux **deux** VNets
-- DNS résolution fonctionne dans les deux VNets
+- Lier la Private DNS Zone aux deux VNets
+- La résolution DNS fonctionne dans les deux VNets
 
 ```hcl
 # Lien DNS pour VNet DEV
@@ -373,14 +368,14 @@ resource "azurerm_private_dns_zone_virtual_network_link" "keyvault_prod" {
 
 ### Tarification
 
-| Ressource            | Prix                         |
-| -------------------- | ---------------------------- |
-| **Private Endpoint** | ~7€ / endpoint / mois        |
-| **Data processed**   | ~0.01€ / GB                  |
-| **Private DNS Zone** | ~0.50€ / zone / mois         |
-| **DNS queries**      | ~0.40€ / million de requêtes |
+| Ressource        | Prix                         |
+| ---------------- | ---------------------------- |
+| Private Endpoint | ~7€ / endpoint / mois        |
+| Data processed   | ~0.01€ / GB                  |
+| Private DNS Zone | ~0.50€ / zone / mois         |
+| DNS queries      | ~0.40€ / million de requêtes |
 
-**Exemple :** 2 Private Endpoints + 1 DNS Zone = ~15€/mois
+Exemple : 2 Private Endpoints + 1 DNS Zone = ~15€/mois
 
 ---
 
@@ -400,11 +395,11 @@ resource "azurerm_monitor_diagnostic_setting" "pe" {
 }
 ```
 
-**Métriques à surveiller :**
+Métriques à surveiller :
 
-- `BytesIn` : Trafic entrant
-- `BytesOut` : Trafic sortant
-- `ConnectionCount` : Nombre de connexions
+- `BytesIn` : trafic entrant
+- `BytesOut` : trafic sortant
+- `ConnectionCount` : nombre de connexions
 
 ---
 
@@ -412,9 +407,9 @@ resource "azurerm_monitor_diagnostic_setting" "pe" {
 
 ### Problème : DNS résout IP publique
 
-**Cause :** DNS privé pas configuré ou VNet pas lié
+Cause : DNS privé pas configuré ou VNet pas lié
 
-**Solution :**
+Solution :
 
 ```bash
 # Vérifier la DNS Zone
@@ -431,9 +426,9 @@ az network private-dns link vnet list \
 
 ### Problème : Timeout de connexion
 
-**Cause :** NSG bloque le trafic
+Cause : NSG bloque le trafic
 
-**Solution :**
+Solution :
 
 ```bash
 # Vérifier NSG sur subnet Private Endpoints
@@ -450,16 +445,16 @@ az network nsg show \
 
 ### À Faire
 
-1. **Utiliser un subnet dédié** aux Private Endpoints
-2. **Désactiver l'accès public** après création PE
-3. **Configurer Private DNS Zones** correctement
-4. **Tester la résolution DNS** depuis les VMs
-5. **Monitorer les métriques** de connexion
+1. Utiliser un subnet dédié aux Private Endpoints
+2. Désactiver l'accès public après création du PE
+3. Configurer les Private DNS Zones correctement
+4. Tester la résolution DNS depuis les VMs
+5. Monitorer les métriques de connexion
 
 ### À Éviter
 
 1. Mélanger PE et ressources dans le même subnet
-2. Oublier de lier DNS Zone au VNet
+2. Oublier de lier la DNS Zone au VNet
 3. Laisser l'accès public activé
 4. Ne pas tester la connectivité
 
@@ -467,20 +462,20 @@ az network nsg show \
 
 ## Comparaison Avec Firewall
 
-| Méthode               | Sécurité   | Complexité | Coût     |
-| --------------------- | ---------- | ---------- | -------- |
-| **Private Endpoint**  | ⭐⭐⭐⭐⭐ | ⭐⭐⭐     | ~7€/mois |
-| **Firewall IP**       | ⭐⭐⭐     | ⭐         | Gratuit  |
-| **Service Endpoints** | ⭐⭐⭐⭐   | ⭐⭐       | Gratuit  |
+| Méthode          | Sécurité    | Complexité | Coût     |
+| ---------------- | ----------- | ---------- | -------- |
+| Private Endpoint | Très élevée | Modérée    | ~7€/mois |
+| Firewall IP      | Modérée     | Faible     | Gratuit  |
+| Service Endpoint | Élevée      | Faible     | Gratuit  |
 
-**Recommandation :** Private Endpoint pour production
+Recommandation : Private Endpoint pour la production.
 
 ---
 
 ## Prochaines Étapes
 
-- **Doc 4** : RBAC Avancé
-- **Doc 5** : Exercice Pratique Complet
+- Doc 4 : RBAC Avancé
+- Doc 5 : Exercice Pratique Complet
 
 ---
 

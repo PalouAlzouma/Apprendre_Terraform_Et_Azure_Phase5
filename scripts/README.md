@@ -2,7 +2,7 @@
 
 ## Vue d'Ensemble
 
-Scripts pour gérer l'infrastructure Phase 5 avec **Terraform Cloud** et **workflow VCS-driven**.
+Scripts pour gérer l'infrastructure Phase 5 avec Terraform Cloud et workflow VCS-driven.
 
 ---
 
@@ -16,8 +16,8 @@ az --version
 git config --list
 
 # Terraform Cloud workspace configuré
-# - Organisation : palou-terraform
-# - Workspaces : phase5-security-dev, phase5-security-staging, phase5-security-prod
+# - Organisation : <votre-organisation-tfc>
+# - Workspaces : phase5-dev, phase5-staging, phase5-prod
 ```
 
 ---
@@ -26,7 +26,7 @@ git config --list
 
 ### 1. Configuration Initiale
 
-**setup-azure.sh** - Configuration Azure (Service Principal, clés SSH, variables TFC)
+`setup-azure.sh` : configuration Azure (Service Principal, clés SSH, variables TFC)
 
 ```bash
 ./scripts/setup-azure.sh
@@ -36,27 +36,27 @@ git config --list
 
 ### 2. Déploiement
 
-**Important :** Avec TFC + VCS-driven, le déploiement se fait via `git push`, pas `terraform apply`.
+Avec TFC et workflow VCS-driven, le déploiement se fait via `git push`, pas `terraform apply`.
 
-**deploy-dev.sh** - Déployer l'environnement DEV
+`deploy-dev.sh` : déployer l'environnement DEV
 
 ```bash
 ./scripts/deploy-dev.sh
 ```
 
-**deploy-staging.sh** - Déployer l'environnement STAGING
+`deploy-staging.sh` : déployer l'environnement STAGING
 
 ```bash
 ./scripts/deploy-staging.sh
 ```
 
-**deploy-prod.sh** - Déployer l'environnement PROD
+`deploy-prod.sh` : déployer l'environnement PROD
 
 ```bash
 ./scripts/deploy-prod.sh
 ```
 
-**deploy-all.sh** - Déployer tous les environnements séquentiellement
+`deploy-all.sh` : déployer tous les environnements séquentiellement
 
 ```bash
 ./scripts/deploy-all.sh
@@ -66,7 +66,7 @@ git config --list
 
 ### 3. Gestion des Secrets
 
-**add-secret.sh** - Ajouter un secret dans Key Vault
+`add-secret.sh` : ajouter un secret dans Key Vault
 
 ```bash
 ./scripts/add-secret.sh \
@@ -75,7 +75,7 @@ git config --list
   --secret-value "sk_test_123456789"
 ```
 
-**rotate-secret.sh** - Rotation d'un secret
+`rotate-secret.sh` : rotation d'un secret
 
 ```bash
 ./scripts/rotate-secret.sh \
@@ -87,14 +87,14 @@ git config --list
 
 ### 4. Tests et Validation
 
-**test-managed-identity.sh** - Tester Managed Identity depuis la VM
+`test-managed-identity.sh` : tester Managed Identity depuis la VM
 
 ```bash
 # Exécuter depuis la VM (via Bastion)
 ./scripts/test-managed-identity.sh
 ```
 
-**validate-security.sh** - Valider la configuration de sécurité
+`validate-security.sh` : valider la configuration de sécurité
 
 ```bash
 ./scripts/validate-security.sh --environment dev
@@ -104,13 +104,13 @@ git config --list
 
 ### 5. Destruction
 
-**destroy-env.sh** - Détruire un environnement
+`destroy-env.sh` : détruire un environnement
 
 ```bash
 ./scripts/destroy-env.sh --environment dev
 ```
 
-**destroy-all.sh** - Détruire tous les environnements
+`destroy-all.sh` : détruire tous les environnements
 
 ```bash
 ./scripts/destroy-all.sh
@@ -140,39 +140,39 @@ git push origin feature/add-new-vm
 # 5. Review du plan dans TFC
 
 # 6. Merger la PR
-# TFC déploie automatiquement (si auto-apply activé)
+# TFC déploie automatiquement (si auto-apply activé pour DEV)
 ```
 
 ---
 
-## Variables d'Environnement
+## Variables Terraform Cloud
 
-Les scripts utilisent ces variables (configurer dans TFC) :
+Les scripts utilisent ces variables à configurer dans TFC :
 
 ```bash
-# Azure
+# Azure (Environment Variables, Sensitive)
 ARM_SUBSCRIPTION_ID
 ARM_TENANT_ID
 ARM_CLIENT_ID
 ARM_CLIENT_SECRET
 
-# SSH
-TF_VAR_ssh_public_key
+# SSH (Terraform Variable, Sensitive)
+ssh_public_key
 
-# Noms uniques
-TF_VAR_key_vault_name
-TF_VAR_storage_account_name
+# Noms uniques par workspace (Terraform Variables)
+key_vault_name
+storage_account_name
 ```
 
 ---
 
 ## Bonnes Pratiques
 
-1. **Toujours tester en DEV d'abord**
-2. **Utiliser des branches feature**
-3. **Review du plan TFC avant merge**
-4. **Ne jamais commit de secrets**
-5. **Détruire après tests**
+1. Toujours tester en DEV d'abord
+2. Utiliser des branches feature
+3. Review du plan TFC avant merge
+4. Ne jamais commiter de secrets
+5. Détruire l'infrastructure après les tests
 
 ---
 

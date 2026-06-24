@@ -70,7 +70,7 @@ echo ""
 echo "[3/4] Déclenchement TFC..."
 echo ""
 echo "URL: Run Terraform Cloud :"
-echo "   https://app.terraform.io/app/palou-terraform/workspaces/$WORKSPACE/runs"
+echo "   https://app.terraform.io/app/<votre-organisation-tfc>/workspaces/$WORKSPACE/runs"
 echo ""
 
 # Fin

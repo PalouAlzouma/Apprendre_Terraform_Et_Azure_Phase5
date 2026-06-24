@@ -2,18 +2,18 @@
 
 ## Qu'est-ce que RBAC ?
 
-**RBAC (Role-Based Access Control)** est un système de gestion des permissions basé sur les rôles. Au lieu de donner des permissions directement à des utilisateurs, on leur assigne des rôles qui contiennent des ensembles de permissions.
+RBAC (Role-Based Access Control) est un système de gestion des permissions basé sur les rôles. Au lieu de donner des permissions directement à des utilisateurs, on leur assigne des rôles qui contiennent des ensembles de permissions.
 
 ---
 
 ## Principe du Moindre Privilège
 
-**Règle d'or :** Chaque identité (utilisateur, service, VM) ne doit avoir **QUE** les permissions strictement nécessaires à son fonctionnement.
+Règle d'or : chaque identité (utilisateur, service, VM) ne doit avoir que les permissions strictement nécessaires à son fonctionnement.
 
 ### Mauvais Exemple
 
 ```hcl
-# ❌ Donner "Contributor" sur toute la subscription
+# MAUVAIS : Donner "Contributor" sur toute la subscription
 resource "azurerm_role_assignment" "vm_bad" {
   scope                = "/subscriptions/${var.subscription_id}"
   role_definition_name = "Contributor"
@@ -21,7 +21,7 @@ resource "azurerm_role_assignment" "vm_bad" {
 }
 ```
 
-**Problèmes :**
+Problèmes :
 
 - La VM peut tout faire (créer, modifier, supprimer)
 - Risque de compromission énorme
@@ -32,7 +32,7 @@ resource "azurerm_role_assignment" "vm_bad" {
 ### Bon Exemple
 
 ```hcl
-# Donner uniquement "Key Vault Secrets User"
+# BON : Donner uniquement "Key Vault Secrets User"
 resource "azurerm_role_assignment" "vm_good" {
   scope                = azurerm_key_vault.main.id
   role_definition_name = "Key Vault Secrets User"
@@ -40,9 +40,9 @@ resource "azurerm_role_assignment" "vm_good" {
 }
 ```
 
-**Avantages :**
+Avantages :
 
-- VM peut uniquement lire les secrets
+- La VM peut uniquement lire les secrets
 - Pas de modification possible
 - Scope limité au Key Vault
 
@@ -88,49 +88,49 @@ Azure utilise une hiérarchie de scope :
 
 ```
 Management Group
-    │
-    ├── Subscription
-    │       │
-    │       ├── Resource Group
-    │       │       │
-    │       │       ├── Resource (Key Vault)
-    │       │       └── Resource (VM)
-    │       │
-    │       └── Resource Group
-    │
-    └── Subscription
+    |
+    +-- Subscription
+    |       |
+    |       +-- Resource Group
+    |       |       |
+    |       |       +-- Resource (Key Vault)
+    |       |       +-- Resource (VM)
+    |       |
+    |       +-- Resource Group
+    |
+    +-- Subscription
 ```
 
-**Règle :** Les permissions héritent du scope parent.
+Règle : les permissions héritent du scope parent.
 
 ---
 
 ### Exemples de Scope
 
-#### 1. Subscription (Trop Large)
+#### 1. Subscription (trop large)
 
 ```hcl
-# ❌ Permissions sur TOUTE la subscription
+# MAUVAIS : Permissions sur toute la subscription
 resource "azurerm_role_assignment" "bad" {
   scope = "/subscriptions/${var.subscription_id}"
   # ...
 }
 ```
 
-#### 2. Resource Group (Acceptable)
+#### 2. Resource Group (acceptable)
 
 ```hcl
-# ✅ Permissions sur un Resource Group
+# Permissions sur un Resource Group
 resource "azurerm_role_assignment" "rg" {
   scope = azurerm_resource_group.main.id
   # ...
 }
 ```
 
-#### 3. Ressource Spécifique (Idéal)
+#### 3. Ressource Spécifique (idéal)
 
 ```hcl
-# ✅✅ Permissions sur une ressource précise
+# IDEAL : Permissions sur une ressource précise
 resource "azurerm_role_assignment" "kv" {
   scope = azurerm_key_vault.main.id
   # ...
@@ -179,7 +179,7 @@ resource "azurerm_role_assignment" "app_logs_write" {
 
 ### Quand Créer un Rôle Personnalisé ?
 
-**Cas d'usage :**
+Cas d'usage :
 
 - Aucun rôle intégré ne correspond exactement
 - Besoin de permissions très spécifiques
@@ -221,21 +221,14 @@ resource "azurerm_role_assignment" "backup_service" {
 
 ## Conditional Access (Avancé)
 
-**Conditional Access** permet d'ajouter des conditions aux accès RBAC.
+Conditional Access permet d'ajouter des conditions aux accès RBAC.
 
 ### Exemples de Conditions
 
-1. **Localisation :**
-   - Accès autorisé uniquement depuis la France
-
-2. **Device compliance :**
-   - Accès autorisé uniquement depuis devices gérés
-
-3. **MFA required :**
-   - MFA obligatoire pour accès admin
-
-4. **Time-based :**
-   - Accès uniquement pendant heures de bureau
+1. Localisation : accès autorisé uniquement depuis la France
+2. Device compliance : accès autorisé uniquement depuis des appareils gérés
+3. MFA obligatoire pour les accès admin
+4. Accès uniquement pendant les heures de bureau
 
 ---
 
@@ -273,7 +266,7 @@ resource "azuread_conditional_access_policy" "admin_kv" {
 
 ### Logs RBAC
 
-**Événements loggés :**
+Événements loggés :
 
 - Attribution de rôle
 - Révocation de rôle
@@ -293,43 +286,35 @@ AzureActivity
 
 ### Alertes Recommandées
 
-1. **Attribution de rôle "Owner" ou "Contributor"**
-   - Signal : Permissions larges données
-   - Alerte immédiate
-
-2. **Révocation de rôle admin**
-   - Signal : Changement critique
-   - Alerte immédiate
-
-3. **Accès refusé répétés**
-   - Signal : Tentative d'intrusion
-   - Seuil : 10 échecs en 5 minutes
+1. Attribution de rôle "Owner" ou "Contributor" : permissions larges données, alerte immédiate
+2. Révocation de rôle admin : changement critique, alerte immédiate
+3. Accès refusés répétés : tentative d'intrusion possible, seuil à 10 échecs en 5 minutes
 
 ---
 
 ## Gestion des Identités Privilégiées (PIM)
 
-**PIM (Privileged Identity Management)** permet d'activer des rôles à la demande pour une durée limitée.
+PIM (Privileged Identity Management) permet d'activer des rôles à la demande pour une durée limitée.
 
 ### Concept
 
 ```
-Utilisateur                        Rôle Eligible
-    │                                    │
-    │  1. Demande activation             │
-    ├────────────────────────────────────>
-    │                                    │
-    │  2. Justification + MFA            │
-    │                                    │
-    │  3. Rôle activé pour 8h            │
-    <────────────────────────────────────┤
-    │                                    │
-    │  4. Travail effectué               │
-    │                                    │
-    │  5. Expiration automatique         │
+Utilisateur                        Role Eligible
+    |                                    |
+    |  1. Demande activation             |
+    +----------------------------------->|
+    |                                    |
+    |  2. Justification + MFA            |
+    |                                    |
+    |  3. Role active pour 8h            |
+    |<-----------------------------------+
+    |                                    |
+    |  4. Travail effectue               |
+    |                                    |
+    |  5. Expiration automatique         |
 ```
 
-**Avantages :**
+Avantages :
 
 - Zero standing privilege
 - Accès temporaire
@@ -342,13 +327,7 @@ Utilisateur                        Rôle Eligible
 
 ### Scénario 1 : Application Web
 
-**Besoin :**
-
-- Lire secrets Key Vault
-- Écrire logs dans Storage
-- Lire données depuis Cosmos DB
-
-**Configuration :**
+Besoin : lire secrets Key Vault, écrire logs dans Storage, lire données depuis Cosmos DB.
 
 ```hcl
 # Key Vault - Lecture
@@ -377,13 +356,7 @@ resource "azurerm_role_assignment" "app_cosmos" {
 
 ### Scénario 2 : Pipeline CI/CD
 
-**Besoin :**
-
-- Gérer secrets Key Vault (rotation)
-- Déployer VMs
-- Gérer images Container Registry
-
-**Configuration :**
+Besoin : gérer secrets Key Vault (rotation), déployer VMs, gérer images Container Registry.
 
 ```hcl
 # Key Vault - Gestion secrets
@@ -412,13 +385,7 @@ resource "azurerm_role_assignment" "cicd_acr" {
 
 ### Scénario 3 : Équipe DevOps
 
-**Besoin :**
-
-- Lire tous les secrets (pas modifier)
-- Démarrer/arrêter VMs
-- Voir les logs
-
-**Configuration :**
+Besoin : lire tous les secrets (sans modification), démarrer/arrêter VMs, consulter les logs.
 
 ```hcl
 # Groupe Azure AD pour DevOps
@@ -454,20 +421,20 @@ resource "azurerm_role_assignment" "devops_logs" {
 
 ### À Faire
 
-1. **Principe du moindre privilège** : Minimum de permissions nécessaires
-2. **Scope le plus restreint** : Ressource > RG > Subscription
-3. **Utiliser rôles intégrés** : Sauf besoin très spécifique
-4. **Groupes Azure AD** : Plutôt que users individuels
-5. **Documenter les permissions** : Pourquoi chaque rôle est nécessaire
-6. **Review régulière** : Tous les 3-6 mois
-7. **PIM pour admins** : Activation temporaire
+1. Principe du moindre privilège : minimum de permissions nécessaires
+2. Scope le plus restreint : Ressource > RG > Subscription
+3. Utiliser les rôles intégrés, sauf besoin très spécifique
+4. Préférer les groupes Azure AD plutôt que les utilisateurs individuels
+5. Documenter les permissions : pourquoi chaque rôle est nécessaire
+6. Review régulière : tous les 3 à 6 mois
+7. PIM pour les admins : activation temporaire
 
 ### À Éviter
 
-1. Donner "Owner" ou "Contributor" largement
-2. Permissions au niveau subscription sans raison
-3. Rôles personnalisés complexes
-4. Oublier de révoquer les accès
+1. Donner "Owner" ou "Contributor" de façon trop large
+2. Permissions au niveau subscription sans raison justifiée
+3. Rôles personnalisés trop complexes
+4. Oublier de révoquer les accès obsolètes
 5. Ne pas monitorer les changements RBAC
 
 ---
@@ -489,7 +456,7 @@ resource "azurerm_role_assignment" "devops_logs" {
 
 ## Prochaines Étapes
 
-- **Doc 5** : Exercice Pratique Complet
+- Doc 5 : Exercice Pratique Complet
 
 ---
 

@@ -4,10 +4,17 @@
 
 terraform {
   backend "remote" {
-    organization = "palou-terraform-azure-1-12-phase5"
-    
+    organization = "<votre-organisation-tfc>"
+
     workspaces {
-      name = "phase5-security-prod"
+      name = "phase5-prod"
     }
   }
 }
+
+# Si vous n'utilisez PAS Terraform Cloud :
+# terraform {
+#   backend "local" {
+#     path = "terraform.tfstate"
+#   }
+# }

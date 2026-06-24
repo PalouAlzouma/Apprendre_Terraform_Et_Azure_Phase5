@@ -2,9 +2,9 @@
 
 ## Qu'est-ce qu'une Managed Identity ?
 
-Une **Managed Identity** est une identité Azure gérée automatiquement qui permet aux ressources Azure de s'authentifier auprès d'autres services **sans gérer de secrets**.
+Une Managed Identity est une identité Azure gérée automatiquement qui permet aux ressources Azure de s'authentifier auprès d'autres services sans gérer de secrets.
 
-**Principe :** Azure crée, gère et fait une rotation automatique des credentials.
+Principe : Azure crée, gère et fait une rotation automatique des credentials.
 
 ---
 
@@ -20,13 +20,13 @@ from azure.identity import ClientSecretCredential
 credential = ClientSecretCredential(
     tenant_id="87654321-4321-...",
     client_id="12345678-1234-...",
-    client_secret="SuperSecret123!"  # ❌ Secret stocké quelque part
+    client_secret="SuperSecret123!"  # Secret stocké quelque part
 )
 
 client = SecretClient("https://kv.vault.azure.net/", credential)
 ```
 
-**Problèmes :**
+Problèmes :
 
 - Secret stocké sur la VM
 - Rotation manuelle
@@ -48,7 +48,7 @@ client = SecretClient("https://kv.vault.azure.net/", credential)
 secret = client.get_secret("db-password")
 ```
 
-**Avantages :**
+Avantages :
 
 - Zero secret dans le code
 - Rotation automatique
@@ -60,12 +60,12 @@ secret = client.get_secret("db-password")
 
 ### 1. System-Assigned
 
-**Caractéristiques :**
+Caractéristiques :
 
 - Liée au cycle de vie de la ressource
 - Créée avec la ressource
 - Supprimée avec la ressource
-- **1 identity = 1 ressource**
+- 1 identity = 1 ressource
 
 ```hcl
 resource "azurerm_linux_virtual_machine" "vm" {
@@ -88,12 +88,12 @@ resource "azurerm_role_assignment" "vm_kv" {
 
 ### 2. User-Assigned (Recommandé)
 
-**Caractéristiques :**
+Caractéristiques :
 
 - Ressource Azure indépendante
 - Réutilisable entre ressources
-- Persiste même si ressources supprimées
-- **1 identity = N ressources**
+- Persiste même si les ressources sont supprimées
+- 1 identity = N ressources
 
 ```hcl
 # 1. Créer l'identity
@@ -134,14 +134,14 @@ resource "azurerm_linux_virtual_machine" "vm2" {
 
 ## Comparaison
 
-| Aspect            | System-Assigned    | User-Assigned     |
-| ----------------- | ------------------ | ----------------- |
-| **Cycle de vie**  | Lié à la ressource | Indépendant       |
-| **Réutilisation** | Non                | Oui               |
-| **Gestion**       | Automatique        | Manuelle          |
-| **Use case**      | Identity unique    | Identity partagée |
+| Aspect        | System-Assigned    | User-Assigned     |
+| ------------- | ------------------ | ----------------- |
+| Cycle de vie  | Lié à la ressource | Indépendant       |
+| Réutilisation | Non                | Oui               |
+| Gestion       | Automatique        | Manuelle          |
+| Use case      | Identity unique    | Identity partagée |
 
-**Recommandation Phase 5 :** User-Assigned (plus flexible)
+Recommandation Phase 5 : User-Assigned (plus flexible)
 
 ---
 
@@ -151,25 +151,19 @@ resource "azurerm_linux_virtual_machine" "vm2" {
 
 ```
 1. Application sur VM
-   ↓
-2. Demande token à IMDS (http://169.254.169.254)
-   ↓
-3. IMDS vérifie l'identity de la VM
-   ↓
-4. Azure AD génère un JWT token (valide 24h)
-   ↓
-5. Application utilise le token
-   ↓
-6. Key Vault vérifie token + RBAC
-   ↓
-7. Retourne secret
+2. -> Demande token à IMDS (http://169.254.169.254)
+3. -> IMDS vérifie l'identity de la VM
+4. -> Azure AD génère un JWT token (valide 24h)
+5. -> Application utilise le token
+6. -> Key Vault vérifie token + RBAC
+7. -> Retourne secret
 ```
 
 ---
 
 ## Instance Metadata Service (IMDS)
 
-**IMDS** est accessible depuis toute VM Azure à l'adresse `http://169.254.169.254`.
+IMDS est accessible depuis toute VM Azure à l'adresse `http://169.254.169.254`.
 
 ### Test Manuel
 
@@ -179,7 +173,7 @@ curl -H "Metadata: true" \
   "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://vault.azure.net"
 ```
 
-**Réponse :**
+Réponse :
 
 ```json
 {
@@ -227,9 +221,9 @@ az keyvault secret show \
 
 ### Rôles Key Vault
 
-- `Key Vault Administrator` : Toutes permissions
-- `Key Vault Secrets User` : Lecture seule (VMs)
-- `Key Vault Secrets Officer` : Gestion secrets
+- `Key Vault Administrator` : toutes permissions
+- `Key Vault Secrets User` : lecture seule (VMs)
+- `Key Vault Secrets Officer` : gestion secrets
 
 ### Attribution
 
@@ -271,8 +265,8 @@ resource "azurerm_role_assignment" "identity_kv" {
 curl -H "Metadata: true" \
   "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://management.azure.com/"
 
-# Si succès → MI active
-# Si erreur 400 → MI non assignée
+# Succes : MI active
+# Erreur 400 : MI non assignee
 ```
 
 ### Vérifier les Permissions
@@ -293,13 +287,13 @@ az role assignment list --assignee $PRINCIPAL_ID --output table
 
 ### Problème : "Forbidden"
 
-**Causes :**
+Causes :
 
 1. MI pas assignée à la VM
 2. Pas de rôle RBAC sur Key Vault
 3. Firewall Key Vault bloque la VM
 
-**Solution :**
+Solution :
 
 ```bash
 # 1. Vérifier MI
@@ -318,15 +312,15 @@ az keyvault network-rule list --name kv-security-dev
 
 ### À Faire
 
-1. Préférer **User-Assigned** pour multi-ressources
-2. Appliquer le **principe du moindre privilège**
-3. **Monitorer les accès** via Azure Monitor
-4. **Documenter les permissions** dans Terraform
+1. Préférer User-Assigned pour multi-ressources
+2. Appliquer le principe du moindre privilège
+3. Monitorer les accès via Azure Monitor
+4. Documenter les permissions dans Terraform
 
 ### À Éviter
 
 1. Utiliser Access Keys au lieu de MI
-2. Donner permissions trop larges
+2. Donner des permissions trop larges
 3. Oublier de tester les permissions
 4. Ignorer les logs d'audit
 
@@ -334,9 +328,9 @@ az keyvault network-rule list --name kv-security-dev
 
 ## Prochaines Étapes
 
-- **Doc 3** : Private Endpoints (isolation réseau)
-- **Doc 4** : RBAC Avancé
-- **Doc 5** : Exercice Pratique
+- Doc 3 : Private Endpoints (isolation réseau)
+- Doc 4 : RBAC Avancé
+- Doc 5 : Exercice Pratique
 
 ---
 

@@ -4,10 +4,10 @@
 
 terraform {
   backend "remote" {
-    organization = "palou-terraform-azure-1-12-phase5"
-    
+    organization = "<votre-organisation-tfc>"
+
     workspaces {
-      name = "phase5-security-staging"
+      name = "phase5-staging"
     }
   }
 }

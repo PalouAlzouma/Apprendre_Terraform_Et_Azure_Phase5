@@ -2,69 +2,74 @@
 
 Infrastructure Azure sécurisée avec Key Vault, Managed Identity, Private Endpoints et RBAC.
 
+```bash
+git clone https://github.com/PalouAlzouma/Apprendre_Terraform_Et_Azure_Phase5
+cd Apprendre_Terraform_Et_Azure_Phase5
+```
+
 ---
 
 ## Vue d'Ensemble
 
-Cette phase implémente les best practices de sécurité Azure avec une approche pragmatique adaptée au déploiement via Terraform Cloud :
+Cette phase implémente les bonnes pratiques de sécurité Azure avec une approche pragmatique adaptée au déploiement via Terraform Cloud :
 
-- **Azure Key Vault** : Gestion centralisée des secrets
-- **Managed Identity** : Authentification sans secrets (zero credentials)
-- **Private Endpoints** : Communication privée entre services Azure
-- **RBAC** : Contrôle d'accès granulaire avec principe du moindre privilège
-- **Azure Bastion** : Accès SSH sécurisé sans IP publique sur les VMs
+- Azure Key Vault : gestion centralisée des secrets
+- Managed Identity : authentification sans secrets (zero credentials)
+- Private Endpoints : communication privée entre services Azure
+- RBAC : contrôle d'accès granulaire avec principe du moindre privilège
+- Azure Bastion : accès SSH sécurisé sans IP publique sur les VMs
 
 ---
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│         Resource Group: rg-security-{env}                   │
-│                                                             │
-│  ┌───────────────────────────────────────────────────────┐ │
-│  │    VNet: vnet-security-{env}                          │ │
-│  │                                                       │ │
-│  │  ┌──────────────────┐    ┌─────────────────────────┐│ │
-│  │  │  Subnet VMs      │    │Subnet Private Endpoints ││ │
-│  │  │  10.x.1.0/24     │    │  10.x.2.0/24            ││ │
-│  │  │                  │    │                         ││ │
-│  │  │  ┌────────────┐  │    │  ┌──────────────────┐  ││ │
-│  │  │  │ VM         │  │    │  │Private Endpoint  │  ││ │
-│  │  │  │ + Managed  │──┼────┼──│Key Vault         │  ││ │
-│  │  │  │   Identity │  │    │  │10.x.2.4          │  ││ │
-│  │  │  └────────────┘  │    │  └──────────────────┘  ││ │
-│  │  │                  │    │                         ││ │
-│  │  │                  │    │  ┌──────────────────┐  ││ │
-│  │  │                  │────┼──│Private Endpoint  │  ││ │
-│  │  │                  │    │  │Storage           │  ││ │
-│  │  │                  │    │  │10.x.2.5          │  ││ │
-│  │  └──────────────────┘    │  └──────────────────┘  ││ │
-│  │                          └─────────────────────────┘│ │
-│  │                                                      │ │
-│  │  ┌──────────────────┐                                │ │
-│  │  │  Subnet Bastion  │                                │ │
-│  │  │  10.x.3.0/27     │                                │ │
-│  │  │  ┌────────────┐  │                                │ │
-│  │  │  │Azure       │  │                                │ │
-│  │  │  │Bastion     │  │                                │ │
-│  │  │  └────────────┘  │                                │ │
-│  │  └──────────────────┘                                │ │
-│  └───────────────────────────────────────────────────────┘ │
-│                                                             │
-│                         Private Link                        │
-│                              │                              │
-│                  ┌───────────┴────────────┐                 │
-│                  │                        │                 │
-│           ┌──────▼──────────┐    ┌────────▼───────────┐    │
-│           │   Key Vault     │    │   Storage Account  │    │
-│           │                 │    │                    │    │
-│           │  Secrets:       │    │  Containers:       │    │
-│           │  - db-password  │    │  - logs            │    │
-│           │  - api-key      │    │  - backups         │    │
-│           └─────────────────┘    │  - config          │    │
-│                                  └────────────────────┘    │
-└─────────────────────────────────────────────────────────────┘
++---------------------------------------------------------------+
+|         Resource Group: rg-security-{env}                     |
+|                                                               |
+|  +----------------------------------------------------------+ |
+|  |    VNet: vnet-security-{env}                             | |
+|  |                                                          | |
+|  |  +-------------------+    +-------------------------+   | |
+|  |  |  Subnet VMs       |    |Subnet Private Endpoints |   | |
+|  |  |  10.x.1.0/24      |    |  10.x.2.0/24            |   | |
+|  |  |                   |    |                         |   | |
+|  |  |  +-------------+  |    |  +------------------+   |   | |
+|  |  |  | VM          |  |    |  |Private Endpoint  |   |   | |
+|  |  |  | + Managed   |--+----+--| Key Vault        |   |   | |
+|  |  |  |   Identity  |  |    |  | 10.x.2.4         |   |   | |
+|  |  |  +-------------+  |    |  +------------------+   |   | |
+|  |  |                   |    |                         |   | |
+|  |  |                   |    |  +------------------+   |   | |
+|  |  |                   +----+--| Private Endpoint |   |   | |
+|  |  |                   |    |  | Storage          |   |   | |
+|  |  |                   |    |  | 10.x.2.5         |   |   | |
+|  |  +-------------------+    |  +------------------+   |   | |
+|  |                           +-------------------------+   | |
+|  |                                                          | |
+|  |  +-------------------+                                   | |
+|  |  |  Subnet Bastion   |                                   | |
+|  |  |  10.x.3.0/27      |                                   | |
+|  |  |  +-------------+  |                                   | |
+|  |  |  | Azure       |  |                                   | |
+|  |  |  | Bastion     |  |                                   | |
+|  |  |  +-------------+  |                                   | |
+|  |  +-------------------+                                   | |
+|  +----------------------------------------------------------+ |
+|                                                               |
+|                        Private Link                           |
+|                             |                                 |
+|              +--------------+--------------+                  |
+|              |                             |                  |
+|   +----------+----------+    +-------------+-----------+      |
+|   |   Key Vault         |    |   Storage Account       |      |
+|   |                     |    |                         |      |
+|   |  Secrets:           |    |  Containers:            |      |
+|   |  - db-password      |    |  - logs                 |      |
+|   |  - api-key          |    |  - backups              |      |
+|   +---------------------+    |  - config               |      |
+|                              +-------------------------+      |
++---------------------------------------------------------------+
 ```
 
 ---
@@ -74,58 +79,32 @@ Cette phase implémente les best practices de sécurité Azure avec une approche
 ### 1. Authentification de la VM
 
 ```
-VM démarre
-    │
-    ↓
-Azure Active Directory attribue automatiquement une Managed Identity
-    │
-    ↓
-La VM obtient un token JWT sans aucun secret stocké
-    │
-    ↓
-Token utilisé pour s'authentifier auprès des services Azure
+1. La VM démarre
+2. -> Azure Active Directory attribue automatiquement une Managed Identity
+3. -> La VM obtient un token JWT sans aucun secret stocké
+4. -> Token utilisé pour s'authentifier auprès des services Azure
 ```
 
 ### 2. Accès aux Secrets via Private Endpoint
 
 ```
-Application sur la VM
-    │
-    ↓ az keyvault secret show...
-    │
-Managed Identity s'authentifie (token automatique)
-    │
-    ↓ Réseau privé Azure (10.x.2.4)
-    │
-Private Endpoint Key Vault
-    │
-    ↓ Private Link (backbone Azure)
-    │
-Key Vault vérifie les permissions RBAC
-    │
-    ↓
-Secret retourné si autorisé (Key Vault Secrets User)
+1. Application sur la VM exécute : az keyvault secret show...
+2. -> Managed Identity s'authentifie (token automatique)
+3. -> Requête acheminée vers le réseau privé Azure (10.x.2.4)
+4. -> Private Endpoint reçoit la requête via Private Link (backbone Azure)
+5. -> Key Vault vérifie les permissions RBAC
+6. -> Secret retourné si le rôle Key Vault Secrets User est présent
 ```
 
 ### 3. Accès au Storage via Private Endpoint
 
 ```
-Application sur la VM
-    │
-    ↓ az storage blob upload...
-    │
-Managed Identity s'authentifie
-    │
-    ↓ Réseau privé Azure (10.x.2.5)
-    │
-Private Endpoint Storage
-    │
-    ↓ Private Link
-    │
-Storage vérifie les permissions RBAC
-    │
-    ↓
-Opération autorisée si Storage Blob Data Reader/Contributor
+1. Application sur la VM exécute : az storage blob upload...
+2. -> Managed Identity s'authentifie
+3. -> Requête acheminée vers le réseau privé Azure (10.x.2.5)
+4. -> Private Endpoint reçoit la requête via Private Link
+5. -> Storage vérifie les permissions RBAC
+6. -> Opération autorisée si Storage Blob Data Reader ou Contributor
 ```
 
 ---
@@ -134,11 +113,11 @@ Opération autorisée si Storage Blob Data Reader/Contributor
 
 | Environnement | VNet CIDR   | VM Size         | Key Vault SKU | Storage Replication | Purge Protection |
 | ------------- | ----------- | --------------- | ------------- | ------------------- | ---------------- |
-| **DEV**       | 10.0.0.0/16 | Standard_D2s_v6 | standard      | LRS                 | Désactivé        |
-| **STAGING**   | 10.1.0.0/16 | Standard_D4s_v6 | standard      | GRS                 | Activé           |
-| **PROD**      | 10.2.0.0/16 | Standard_D8s_v6 | premium       | RAGRS               | Activé           |
+| DEV           | 10.0.0.0/16 | Standard_D2s_v6 | standard      | LRS                 | Désactivé        |
+| STAGING       | 10.1.0.0/16 | Standard_D4s_v6 | standard      | GRS                 | Activé           |
+| PROD          | 10.2.0.0/16 | Standard_D8s_v6 | premium       | RAGRS               | Activé           |
 
-**Note sur les tailles de VM :** Les séries B (Standard_B1s, Standard_B2s) ne sont actuellement pas disponibles dans la région francecentral. Nous utilisons les séries D v6 qui offrent de meilleures performances et disponibilité.
+Note sur les tailles de VM : les séries B (Standard_B1s, Standard_B2s) ne sont pas disponibles dans la région francecentral. Cette infrastructure utilise les séries D v6 qui offrent de meilleures performances et une meilleure disponibilité.
 
 ---
 
@@ -146,78 +125,63 @@ Opération autorisée si Storage Blob Data Reader/Contributor
 
 ### Compromis pour le Déploiement via Terraform Cloud
 
-Cette infrastructure utilise `public_network_access_enabled = true` pour Key Vault et Storage Account dans tous les environnements (DEV, STAGING, PROD). Voici pourquoi :
+Cette infrastructure utilise `public_network_access_enabled = true` pour Key Vault et Storage Account dans tous les environnements. Voici pourquoi.
 
 #### Le Problème
 
-Terraform Cloud s'exécute sur des serveurs AWS depuis Internet avec des IP dynamiques. Pour déployer une infrastructure avec `public_network_access_enabled = false`, Terraform Cloud ne pourrait pas :
-
-- Créer les secrets dans Key Vault
-- Créer les containers dans Storage Account
-- Vérifier l'état des ressources existantes
+Terraform Cloud s'exécute sur des serveurs AWS depuis Internet avec des IP dynamiques. Avec `public_network_access_enabled = false`, Terraform Cloud ne pourrait pas créer les secrets dans Key Vault, créer les containers dans Storage Account, ni vérifier l'état des ressources existantes.
 
 #### Notre Approche
 
 ```
-Configuration Actuelle :
-├── public_network_access_enabled = true
-│   └── Permet à TFC de gérer l'infrastructure depuis Internet
-│
-├── network_acls et network_rules COMMENTÉS
-│   └── Pas de firewall (sinon erreur 403 avec les IP dynamiques de TFC)
-│
-└── Private Endpoints CRÉÉS ET FONCTIONNELS
-    └── La VM accède UNIQUEMENT via réseau privé Azure
+Configuration actuelle :
+- public_network_access_enabled = true
+  -> Permet à TFC de gérer l'infrastructure depuis Internet
+
+- network_acls et network_rules commentés
+  -> Pas de firewall (sinon erreur 403 avec les IP dynamiques de TFC)
+
+- Private Endpoints créés et fonctionnels
+  -> La VM accède UNIQUEMENT via réseau privé Azure
 ```
 
 #### Ce Qui Est Sécurisé
 
-1. **Authentification stricte** : Seuls les comptes avec permissions RBAC peuvent accéder
-2. **Private Endpoints fonctionnels** : La VM utilise TOUJOURS le réseau privé (10.x.2.x)
-3. **Pas d'IP publique sur la VM** : Accès uniquement via Azure Bastion
-4. **Managed Identity** : Zéro credential stocké dans le code ou sur la VM
-5. **RBAC granulaire** : Principe du moindre privilège strictement appliqué
+1. Authentification stricte : seuls les comptes avec permissions RBAC peuvent accéder
+2. Private Endpoints fonctionnels : la VM utilise toujours le réseau privé (10.x.2.x)
+3. Pas d'IP publique sur la VM : accès uniquement via Azure Bastion
+4. Managed Identity : zéro credential stocké dans le code ou sur la VM
+5. RBAC granulaire : principe du moindre privilège strictement appliqué
 
 #### Pour un Déploiement Zero-Trust Complet
 
-En production réelle, trois options existent :
+En production réelle, trois options existent.
 
-**Option A : Self-Hosted Agent Terraform**
+Option A : Self-Hosted Agent Terraform
 
 ```
 Agent Terraform dans un VNet Azure
-    │
-    ↓ Accès via Private Endpoints
-    │
-Services Azure (Key Vault, Storage)
+-> Accès aux services Azure via Private Endpoints
+-> Aucune exposition Internet nécessaire
 ```
 
-**Option B : Déploiement Local via VPN**
+Option B : Déploiement Local via VPN
 
 ```
-Poste local connecté au VNet Azure via VPN
-    │
-    ↓ Terraform s'exécute localement
-    │
-Services Azure accessibles via Private Endpoints
+Ordinateur local connecté au VNet Azure via VPN
+-> Terraform s'exécute localement
+-> Services Azure accessibles via Private Endpoints
 ```
 
-**Option C : Déploiement en Deux Phases**
+Option C : Déploiement en Deux Phases
 
 ```
 Phase 1 : Déployer avec public_network_access = true
 Phase 2 : Verrouiller avec public_network_access = false
-    │
-    └── Les secrets doivent être créés manuellement depuis la VM
+-> Les secrets doivent être créés manuellement depuis la VM
 ```
 
-#### Documentation pour les Utilisateurs
-
-Cette configuration est documentée et expliquée dans le code via des commentaires détaillés dans `modules/key-vault/main.tf` et `modules/storage/main.tf`. Les sections `network_acls` et `network_rules` sont commentées avec des explications complètes sur :
-
-- Pourquoi elles sont désactivées
-- Quand les réactiver
-- Comment configurer un déploiement Zero-Trust complet
+Les sections `network_acls` et `network_rules` sont commentées dans le code avec des explications complètes sur les raisons et sur la marche à suivre pour activer un déploiement Zero-Trust.
 
 ---
 
@@ -227,14 +191,14 @@ Cette configuration est documentée et expliquée dans le code via des commentai
 
 Le Service Principal utilisé par Terraform Cloud nécessite les rôles suivants au niveau de la Subscription :
 
-| Rôle                              | Pourquoi                                      | Scope                                                 |
-| --------------------------------- | --------------------------------------------- | ----------------------------------------------------- |
-| **Contributor**                   | Créer/modifier/supprimer les ressources Azure | Subscription                                          |
-| **User Access Administrator**     | Créer les role assignments RBAC               | Subscription                                          |
-| **Key Vault Administrator**       | Créer les secrets dans Key Vault              | Key Vault (assigné dynamiquement par Terraform)       |
-| **Storage Blob Data Contributor** | Créer les containers dans Storage             | Storage Account (assigné dynamiquement par Terraform) |
+| Rôle                          | Pourquoi                            | Scope                                           |
+| ----------------------------- | ----------------------------------- | ----------------------------------------------- |
+| Contributor                   | Créer/modifier/supprimer ressources | Subscription                                    |
+| User Access Administrator     | Créer les role assignments RBAC     | Subscription                                    |
+| Key Vault Administrator       | Créer les secrets dans Key Vault    | Key Vault (assigné dynamiquement par Terraform) |
+| Storage Blob Data Contributor | Créer les containers dans Storage   | Storage Account (assigné par Terraform)         |
 
-**Commandes pour assigner les rôles :**
+Commandes pour assigner les rôles manuellement :
 
 ```bash
 # Récupérer l'Object ID du Service Principal
@@ -254,31 +218,18 @@ az role assignment create \
   --scope "/subscriptions/$SUBSCRIPTION_ID"
 ```
 
-**Note :** Les rôles "Key Vault Administrator" et "Storage Blob Data Contributor" sont assignés automatiquement par Terraform via les ressources `azurerm_role_assignment` dans le code.
+Note : les rôles "Key Vault Administrator" et "Storage Blob Data Contributor" sont assignés automatiquement par Terraform via les ressources `azurerm_role_assignment` dans le code.
 
-### 2. Utilisateur Azure (pour voir les secrets dans le Portal)
+### 2. Utilisateur Azure (pour voir les secrets dans le portail)
 
 Votre compte utilisateur Azure nécessite un rôle pour consulter les secrets dans Azure Portal :
 
-| Rôle                          | Pourquoi                  | Scope     |
-| ----------------------------- | ------------------------- | --------- |
-| **Key Vault Secrets Officer** | Lire et gérer les secrets | Key Vault |
+| Rôle                      | Pourquoi                  | Scope     |
+| ------------------------- | ------------------------- | --------- |
+| Key Vault Secrets Officer | Lire et gérer les secrets | Key Vault |
+| Key Vault Secrets User    | Lire les secrets          | Key Vault |
 
-**OU (lecture seule) :**
-
-| Rôle                       | Pourquoi                    | Scope     |
-| -------------------------- | --------------------------- | --------- |
-| **Key Vault Secrets User** | Lire les secrets uniquement | Key Vault |
-
-**Assignation via Azure Portal :**
-
-1. Aller dans Key Vault → Access control (IAM)
-2. Cliquer "Add" → "Add role assignment"
-3. Role : Sélectionner "Key Vault Secrets Officer"
-4. Members : Sélectionner votre compte utilisateur
-5. Review + assign
-
-**Assignation via Azure CLI :**
+Assignation via Azure CLI :
 
 ```bash
 # Récupérer votre Object ID
@@ -296,16 +247,36 @@ az role assignment create \
   --scope $KEYVAULT_ID
 ```
 
+Assignation via Azure Portal :
+
+1. Aller dans le Key Vault -> Access control (IAM)
+2. Cliquer "Add" -> "Add role assignment"
+3. Role : sélectionner "Key Vault Secrets Officer"
+4. Members : sélectionner votre compte utilisateur
+5. Review + assign
+
 ### 3. Managed Identity de la VM (assignée automatiquement par Terraform)
 
 La Managed Identity de la VM reçoit automatiquement ces rôles via le code Terraform :
 
-| Rôle                         | Pourquoi                    | Assigné par                  |
-| ---------------------------- | --------------------------- | ---------------------------- |
-| **Key Vault Secrets User**   | Lire les secrets uniquement | `environments/{env}/main.tf` |
-| **Storage Blob Data Reader** | Lire les blobs uniquement   | `environments/{env}/main.tf` |
+| Rôle                     | Pourquoi         | Assigné par                  |
+| ------------------------ | ---------------- | ---------------------------- |
+| Key Vault Secrets User   | Lire les secrets | `environments/{env}/main.tf` |
+| Storage Blob Data Reader | Lire les blobs   | `environments/{env}/main.tf` |
 
-Ces rôles appliquent le **principe du moindre privilège** : la VM peut lire mais PAS écrire ou supprimer.
+Ces rôles appliquent le principe du moindre privilège : la VM peut lire mais pas écrire ni supprimer.
+
+### Résumé Complet des Permissions
+
+| Identité            | Rôle                          | Scope        | Assigné par | Pourquoi                 |
+| ------------------- | ----------------------------- | ------------ | ----------- | ------------------------ |
+| Service Principal   | Contributor                   | Subscription | Création SP | Gérer ressources Azure   |
+| Service Principal   | User Access Administrator     | Subscription | Manuel      | Créer role assignments   |
+| Service Principal   | Key Vault Administrator       | Key Vault    | Terraform   | Créer secrets            |
+| Service Principal   | Storage Blob Data Contributor | Storage      | Terraform   | Créer containers         |
+| Utilisateur Azure   | Key Vault Secrets Officer     | Key Vault    | Manuel      | Voir secrets dans Portal |
+| Managed Identity VM | Key Vault Secrets User        | Key Vault    | Terraform   | VM lit secrets           |
+| Managed Identity VM | Storage Blob Data Reader      | Storage      | Terraform   | VM lit blobs             |
 
 ---
 
@@ -313,52 +284,56 @@ Ces rôles appliquent le **principe du moindre privilège** : la VM peut lire ma
 
 ```
 phase5-securite-partie1/
-├── assets/                       # Diagrammes architecture
-│   └── architecture-phase5.png
-├── docs/                         # Documentation (5 fichiers)
-│   ├── 01_key-vault-intro.md
-│   ├── 02_managed-identities.md
-│   ├── 03_private-endpoints.md
-│   ├── 04_rbac-avance.md
-│   └── 05_exercice-pratique.md
-├── modules/                      # Modules Terraform (7 modules × 3 fichiers)
-│   ├── networking/
-│   │   ├── main.tf
-│   │   ├── variables.tf
-│   │   └── outputs.tf
-│   ├── managed-identity/
-│   ├── key-vault/
-│   ├── private-endpoint/
-│   ├── compute/
-│   ├── storage/
-│   └── bastion/
-├── environments/                 # Configurations par environnement
-│   ├── dev/
-│   │   ├── backend.tf
-│   │   ├── providers.tf
-│   │   ├── main.tf
-│   │   ├── variables.tf
-│   │   ├── outputs.tf
-│   │   └── terraform.tfvars
-│   ├── staging/
-│   └── prod/
-├── scripts/                      # Scripts automatisation (12 scripts)
-│   ├── README.md
-│   ├── setup-azure.sh
-│   ├── deploy-dev.sh
-│   ├── deploy-staging.sh
-│   ├── deploy-prod.sh
-│   ├── deploy-all.sh
-│   ├── test-managed-identity.sh
-│   ├── add-secret.sh
-│   ├── rotate-secret.sh
-│   ├── validate-security.sh
-│   ├── destroy-env.sh
-│   └── destroy-all.sh
-└── tests/                        # Scripts de test (3 tests)
-    ├── test-key-vault-access.sh
-    ├── test-private-endpoint.sh
-    └── test-rbac.sh
++-- assets/                        # Diagramme d'architecture
+|   +-- architecture-phase5.png
++-- docs/                          # Documentation (5 fichiers)
+|   +-- 01_key-vault-intro.md
+|   +-- 02_managed-identities.md
+|   +-- 03_private-endpoints.md
+|   +-- 04_rbac-avance.md
+|   +-- 05_exercice-pratique.md
++-- modules/                       # Modules Terraform (7 modules x 3 fichiers)
+|   +-- networking/
+|   |   +-- main.tf
+|   |   +-- variables.tf
+|   |   +-- outputs.tf
+|   +-- managed-identity/
+|   +-- key-vault/
+|   +-- private-endpoint/
+|   +-- compute/
+|   +-- storage/
+|   +-- bastion/
++-- environments/                  # Configurations par environnement
+|   +-- dev/
+|   |   +-- backend.tf
+|   |   +-- providers.tf
+|   |   +-- main.tf
+|   |   +-- variables.tf
+|   |   +-- outputs.tf
+|   |   +-- terraform.tfvars
+|   +-- staging/
+|   +-- prod/
++-- scripts/                       # Scripts d'automatisation (12 scripts)
+|   +-- README.md
+|   +-- setup-azure.sh
+|   +-- deploy-dev.sh
+|   +-- deploy-staging.sh
+|   +-- deploy-prod.sh
+|   +-- deploy-all.sh
+|   +-- test-managed-identity.sh
+|   +-- add-secret.sh
+|   +-- rotate-secret.sh
+|   +-- validate-security.sh
+|   +-- destroy-env.sh
+|   +-- destroy-all.sh
++-- tests/                         # Scripts de test (3 tests)
+|   +-- test-key-vault-access.sh
+|   +-- test-private-endpoint.sh
+|   +-- test-rbac.sh
++-- .gitignore
++-- QUICK-START.md
++-- README.md
++-- SETUP.md
 ```
 
 ---
@@ -367,12 +342,11 @@ phase5-securite-partie1/
 
 ### Outils
 
-- **Azure CLI** >= 2.50.0
-- **Git** >= 2.30.0
-- **Terraform** >= 1.5.0 (optionnel si utilisation de TFC uniquement)
-- **Compte Azure** avec subscription active
-- **Compte GitHub** pour Version Control
-- **Compte Terraform Cloud** (plan gratuit suffisant)
+- Azure CLI >= 2.50.0
+- Git >= 2.30.0
+- Compte Azure avec subscription active
+- Compte GitHub pour le Version Control
+- Compte Terraform Cloud (plan gratuit suffisant)
 
 ### Accès et Permissions
 
@@ -390,14 +364,33 @@ phase5-securite-partie1/
 
 ```bash
 # Cloner le repository
-git clone https://github.com/VOTRE_USERNAME/phase5-securite-partie1.git
-cd phase5-securite-partie1
+git clone https://github.com/PalouAlzouma/Apprendre_Terraform_Et_Azure_Phase5
+cd Apprendre_Terraform_Et_Azure_Phase5
 
 # Exécuter le script de configuration Azure
 ./scripts/setup-azure.sh
 ```
 
-### 2. Configurer Terraform Cloud
+### 2. Personnaliser les Noms de Ressources
+
+Les fichiers `terraform.tfvars` contiennent des placeholders `xxxxx` pour les noms de ressources qui doivent être globalement uniques dans Azure (Key Vault, Storage Account). Remplacer ces valeurs avant le premier déploiement :
+
+```bash
+# Générer un suffixe unique
+SUFFIX=$(openssl rand -hex 3)
+echo "Suffixe : $SUFFIX"
+
+# Exemples de noms à utiliser :
+# DEV     : kv-security-dev-$SUFFIX  /  stsecuritydev$SUFFIX
+# STAGING : kv-security-stg-$SUFFIX  /  stsecuritystg$SUFFIX
+# PROD    : kv-security-prod-$SUFFIX /  stsecurityprod$SUFFIX
+```
+
+Modifier ensuite les trois fichiers `environments/{dev,staging,prod}/terraform.tfvars` avec ces valeurs, puis fournir les mêmes noms dans les variables TFC de chaque workspace.
+
+Les fichiers `environments/{dev,staging,prod}/backend.tf` contiennent également un placeholder `<votre-organisation-tfc>` à remplacer par le nom de votre organisation Terraform Cloud.
+
+### 3. Configurer Terraform Cloud
 
 Suivre le guide détaillé dans `SETUP.md` pour :
 
@@ -423,7 +416,7 @@ git push origin main
 
 ```bash
 # Se connecter à la VM via Azure Bastion (Azure Portal)
-# Puis depuis la VM, exécuter :
+# Une fois connecté sur la VM, exécuter :
 
 # Test authentification Managed Identity
 az login --identity
@@ -431,20 +424,19 @@ az login --identity
 # Test accès Key Vault
 az keyvault secret show \
   --vault-name kv-security-dev-xxxxx \
-  --name db-password
+  --name db-password \
+  --query value -o tsv
 
 # Test résolution DNS Private Endpoint
 nslookup kv-security-dev-xxxxx.vault.azure.net
-# Doit retourner une IP 10.0.2.x
+# Doit retourner une IP 10.0.2.x (réseau privé)
 ```
 
 ---
 
 ## Cas d'Usage Pratiques
 
-### La VM Accède aux Services Azure
-
-#### 1. Récupérer un Secret pour une Application
+### 1. Récupérer un Secret pour une Application
 
 ```bash
 # Script qui tourne sur la VM
@@ -463,10 +455,10 @@ psql -h mydb.postgres.database.azure.com \
      --password=$DB_PASSWORD
 ```
 
-#### 2. Stocker des Logs dans le Storage Account
+### 2. Stocker des Logs dans le Storage Account
 
 ```bash
-# L'application génère des logs
+# Générer un fichier de log
 echo "Application started at $(date)" > /tmp/app.log
 
 # Upload vers Storage via Private Endpoint (10.0.2.5)
@@ -478,10 +470,9 @@ az storage blob upload \
   --auth-mode login
 ```
 
-#### 3. Télécharger une Configuration depuis Storage
+### 3. Télécharger une Configuration depuis Storage
 
 ```bash
-# Téléchargement de fichier config via Private Endpoint
 az storage blob download \
   --account-name stsecuritydevxxxxx \
   --container-name config \
@@ -490,42 +481,36 @@ az storage blob download \
   --auth-mode login
 ```
 
-**Tous ces accès passent par les Private Endpoints** :
-
-- Aucun trafic ne sort sur Internet
-- Communication uniquement via réseau privé Azure (10.x.2.x)
-- Latence réduite et sécurité maximale
+Tous ces accès passent par les Private Endpoints : aucun trafic ne sort sur Internet, communication uniquement via réseau privé Azure (10.x.2.x), latence réduite et sécurité maximale.
 
 ---
 
 ## Workflow de Déploiement avec TFC
 
-### Pull Request → Plan → Apply
+### Pull Request -> Plan -> Apply
 
 ```bash
 # 1. Créer une branche feature
 git checkout -b feature/add-monitoring-secret
 
 # 2. Modifier le code
-vim modules/key-vault/main.tf
-# Ajouter un nouveau secret pour monitoring
+# Exemple : ajouter un nouveau secret dans modules/key-vault/main.tf
 
 # 3. Commit et push
 git add .
 git commit -m "feat: add monitoring secret to key vault"
 git push origin feature/add-monitoring-secret
 
-# 4. Créer Pull Request sur GitHub
-# TFC détecte la PR et exécute un "speculative plan"
+# 4. Créer une Pull Request sur GitHub
+# TFC détecte la PR et exécute un speculative plan
 
 # 5. Review du plan dans TFC
-# Vérifier les changements prévus
+# Vérifier les changements prévus avant de merger
 
 # 6. Merger la PR sur GitHub
-# TFC exécute automatiquement l'apply (si auto-apply activé)
+# TFC exécute automatiquement l'apply (si auto-apply activé pour DEV)
 
-# 7. Vérifier le déploiement
-# Consulter les logs dans TFC
+# 7. Vérifier le déploiement dans les logs TFC
 ```
 
 ---
@@ -534,24 +519,18 @@ git push origin feature/add-monitoring-secret
 
 ### Par Environnement (mensuel, 24/7)
 
-| Ressource               | DEV         | STAGING     | PROD        |
-| ----------------------- | ----------- | ----------- | ----------- |
-| VM D2s_v6               | 28 EUR      | 56 EUR      | 112 EUR     |
-| Bastion                 | 136 EUR     | 136 EUR     | 136 EUR     |
-| Key Vault               | 1 EUR       | 1 EUR       | 1 EUR       |
-| Storage (LRS/GRS/RAGRS) | 1 EUR       | 3 EUR       | 5 EUR       |
-| Network (VNet, PE)      | 5 EUR       | 5 EUR       | 5 EUR       |
-| **TOTAL**               | **171 EUR** | **201 EUR** | **259 EUR** |
+| Ressource               | DEV     | STAGING | PROD    |
+| ----------------------- | ------- | ------- | ------- |
+| VM D2s_v6               | 28 EUR  | 56 EUR  | 112 EUR |
+| Bastion                 | 136 EUR | 136 EUR | 136 EUR |
+| Key Vault               | 1 EUR   | 1 EUR   | 1 EUR   |
+| Storage (LRS/GRS/RAGRS) | 1 EUR   | 3 EUR   | 5 EUR   |
+| Network (VNet, PE)      | 5 EUR   | 5 EUR   | 5 EUR   |
+| Total                   | 171 EUR | 201 EUR | 259 EUR |
 
 ### Recommandations pour Réduire les Coûts
 
-**Pour l'apprentissage :**
-
-- Détruire l'infrastructure après chaque session de test
-- Coût pour 6 heures de test DEV : environ 5 EUR
-- Utiliser uniquement DEV, pas besoin de STAGING/PROD pour apprendre
-
-**Commande de destruction :**
+Pour l'apprentissage, détruire l'infrastructure après chaque session de test. Le coût pour 6 heures de test sur DEV est d'environ 5 EUR. Il n'est pas nécessaire de déployer STAGING et PROD pour apprendre.
 
 ```bash
 ./scripts/destroy-env.sh --environment dev
@@ -559,15 +538,13 @@ git push origin feature/add-monitoring-secret
 
 ---
 
-## Sécurité
+## Principes de Sécurité Appliqués
 
-### Principes Appliqués
-
-1. **Zero Trust Network** : Pas d'accès implicite, tout doit être explicitement autorisé
-2. **Principe du Moindre Privilège** : Permissions minimales nécessaires uniquement
-3. **Defense in Depth** : Plusieurs couches de sécurité (RBAC + Network + Identity)
-4. **Secrets Management** : Aucun secret dans le code, tout dans Key Vault
-5. **Identité Managée** : Pas de credentials stockés, authentification automatique
+1. Zero Trust Network : pas d'accès implicite, tout doit être explicitement autorisé
+2. Principe du Moindre Privilège : permissions minimales nécessaires uniquement
+3. Defense in Depth : plusieurs couches de sécurité (RBAC + réseau + identité)
+4. Secrets Management : aucun secret dans le code, tout dans Key Vault
+5. Identité Managée : pas de credentials stockés, authentification automatique
 
 ### Caractéristiques de Sécurité
 
@@ -577,20 +554,17 @@ git push origin feature/add-monitoring-secret
 - Managed Identity élimine tout besoin de stocker des credentials
 - Soft Delete activé sur Key Vault (protection contre suppressions accidentelles)
 - Network Security Groups sur tous les subnets
-- Azure Bastion en mode Basic (pas d'accès direct SSH depuis Internet)
+- Azure Bastion en mode Standard (pas d'accès direct SSH depuis Internet)
 
 ---
 
 ## Tests et Validation
 
-### Tests Disponibles
+Les scripts de test doivent être exécutés depuis la VM après connexion via Azure Bastion.
 
-Les scripts de test doivent être exécutés **depuis la VM** après connexion via Azure Bastion.
-
-#### 1. Test Managed Identity
+### Test Managed Identity
 
 ```bash
-# Copier le script sur la VM
 ./tests/test-key-vault-access.sh
 
 # Vérifie :
@@ -599,7 +573,7 @@ Les scripts de test doivent être exécutés **depuis la VM** après connexion v
 # - Permissions RBAC correctes
 ```
 
-#### 2. Test Private Endpoints
+### Test Private Endpoints
 
 ```bash
 ./tests/test-private-endpoint.sh
@@ -607,10 +581,10 @@ Les scripts de test doivent être exécutés **depuis la VM** après connexion v
 # Vérifie :
 # - Résolution DNS vers IP privée (10.x.2.x)
 # - Connectivité réseau via Private Link
-# - Pas d'accès via IP publique
+# - Absence d'accès via IP publique
 ```
 
-#### 3. Test RBAC
+### Test RBAC
 
 ```bash
 ./tests/test-rbac.sh
@@ -624,7 +598,7 @@ Les scripts de test doivent être exécutés **depuis la VM** après connexion v
 ### Validation Sécurité Complète
 
 ```bash
-# Depuis votre machine locale
+# Depuis votre ordinateur local
 ./scripts/validate-security.sh --environment dev
 
 # Vérifie :
@@ -639,52 +613,38 @@ Les scripts de test doivent être exécutés **depuis la VM** après connexion v
 
 ## Troubleshooting
 
-### Problème : Taille de VM Non Disponible
+### Taille de VM Non Disponible
 
-**Erreur :**
+Erreur : `SkuNotAvailable: The requested VM size 'Standard_B1s' is not available in location 'francecentral'`
 
-```
-SkuNotAvailable: The requested VM size 'Standard_B1s' is not available in location 'francecentral'
-```
-
-**Solution :**
-Les tailles B-series (B1s, B2s) ne sont pas toujours disponibles dans francecentral. Utiliser les tailles D-series v6 à la place :
+Solution : utiliser les tailles D-series v6 (déjà configurées dans ce projet) :
 
 - DEV : Standard_D2s_v6
 - STAGING : Standard_D4s_v6
 - PROD : Standard_D8s_v6
 
-### Problème : Erreur 403 "Forbidden" lors de la Création de Secrets
+### Erreur 403 "Forbidden" lors de la Création de Secrets
 
-**Erreur :**
+Erreur : `Client address is not authorized and caller is not a trusted service`
 
-```
-Error: checking for presence of existing Secret: StatusCode=403
-Code="Forbidden" Message="Client address is not authorized"
-```
+Causes possibles :
 
-**Causes possibles :**
+1. Le Service Principal n'a pas les rôles nécessaires
+2. Les sections `network_acls` ou `network_rules` ne sont pas commentées dans les modules
 
-1. Service Principal n'a pas les rôles nécessaires
-2. Les sections `network_acls` ou `network_rules` ne sont pas commentées
-
-**Solutions :**
+Solutions :
 
 1. Vérifier les rôles du Service Principal (voir section Permissions RBAC)
 2. Vérifier que `network_acls` et `network_rules` sont bien commentés dans les modules
-3. Si le Key Vault existe déjà avec firewall : le supprimer et redéployer
+3. Si le Key Vault existe déjà avec firewall activé : le supprimer depuis le portail Azure et redéployer
 
-### Problème : Impossible de Voir les Secrets dans Azure Portal
+### Impossible de Voir les Secrets dans Azure Portal
 
-**Cause :**
-Votre compte utilisateur n'a pas les permissions RBAC nécessaires sur le Key Vault.
+Cause : votre compte utilisateur n'a pas les permissions RBAC nécessaires sur le Key Vault.
 
-**Solution :**
-Assigner le rôle "Key Vault Secrets Officer" ou "Key Vault Secrets User" à votre compte (voir section Permissions RBAC).
+Solution : assigner le rôle "Key Vault Secrets Officer" à votre compte (voir section Permissions RBAC).
 
-### Problème : La VM Ne Peut Pas Accéder au Key Vault
-
-**Vérifications :**
+### La VM Ne Peut Pas Accéder au Key Vault
 
 ```bash
 # 1. Vérifier que la Managed Identity est assignée
@@ -696,7 +656,8 @@ az vm show \
 # 2. Vérifier les permissions RBAC
 az role assignment list \
   --assignee <principal-id> \
-  --scope <keyvault-id>
+  --scope <keyvault-id> \
+  --output table
 
 # 3. Vérifier le Private Endpoint
 az network private-endpoint show \
@@ -714,13 +675,14 @@ nslookup kv-security-dev-xxxxx.vault.azure.net
 
 ### Fichiers Principaux
 
-- `README.md` : Ce fichier, vue d'ensemble du projet
-- `SETUP.md` : Guide détaillé pas-à-pas pour la configuration et le déploiement
-- `docs/01_key-vault-intro.md` : Introduction à Azure Key Vault
-- `docs/02_managed-identities.md` : Comprendre les Managed Identities
-- `docs/03_private-endpoints.md` : Fonctionnement des Private Endpoints
-- `docs/04_rbac-avance.md` : RBAC avancé et best practices
-- `docs/05_exercice-pratique.md` : Exercice pratique complet
+- `README.md` : vue d'ensemble du projet (ce fichier)
+- `QUICK-START.md` : création rapide de la structure du projet
+- `SETUP.md` : guide détaillé pas-à-pas pour la configuration et le déploiement
+- `docs/01_key-vault-intro.md` : introduction à Azure Key Vault
+- `docs/02_managed-identities.md` : comprendre les Managed Identities
+- `docs/03_private-endpoints.md` : fonctionnement des Private Endpoints
+- `docs/04_rbac-avance.md` : RBAC avancé et bonnes pratiques
+- `docs/05_exercice-pratique.md` : exercice pratique complet
 
 ### Ressources Externes
 
@@ -728,6 +690,7 @@ nslookup kv-security-dev-xxxxx.vault.azure.net
 - [Managed Identities Overview](https://learn.microsoft.com/azure/active-directory/managed-identities-azure-resources/overview)
 - [Private Link Documentation](https://learn.microsoft.com/azure/private-link/private-link-overview)
 - [Azure RBAC Documentation](https://learn.microsoft.com/azure/role-based-access-control/overview)
+- [Terraform Cloud Documentation](https://developer.hashicorp.com/terraform/cloud-docs)
 
 ---
 
@@ -736,7 +699,6 @@ nslookup kv-security-dev-xxxxx.vault.azure.net
 ### Rotation des Secrets
 
 ```bash
-# Rotation automatique d'un secret
 ./scripts/rotate-secret.sh \
   --vault-name kv-security-prod-xxxxx \
   --secret-name db-password
@@ -745,14 +707,7 @@ nslookup kv-security-dev-xxxxx.vault.azure.net
 ### Validation Mensuelle de la Sécurité
 
 ```bash
-# Audit de sécurité automatisé
 ./scripts/validate-security.sh --environment prod
-
-# Génère un rapport avec :
-# - État des NSG
-# - Configuration RBAC
-# - Private Endpoints
-# - Soft Delete et Purge Protection
 ```
 
 ---
@@ -761,61 +716,66 @@ nslookup kv-security-dev-xxxxx.vault.azure.net
 
 ### Détruire un Environnement Spécifique
 
+Via script :
+
 ```bash
 ./scripts/destroy-env.sh --environment dev
-
-# OU via Terraform Cloud :
-# 1. Workspace → Settings → Destruction and Deletion
-# 2. Queue destroy plan
-# 3. Confirmer la destruction
 ```
+
+Via Terraform Cloud :
+
+1. Workspace -> Settings -> Destruction and Deletion
+2. Queue destroy plan
+3. Confirmer la destruction
 
 ### Détruire Tous les Environnements
 
 ```bash
 ./scripts/destroy-all.sh
-
-# Puis confirmer dans chaque workspace TFC
 ```
 
-**Important :** Toujours détruire via Terraform Cloud pour maintenir la cohérence du state.
+Ne jamais exécuter `terraform destroy` en local : tout passe par Terraform Cloud pour maintenir la cohérence du state.
+
+---
+
+## Nettoyage du Key Vault après Destruction
+
+Même après destruction, le Key Vault reste en état "soft deleted" pendant 7 à 90 jours selon la configuration.
+
+```bash
+# Lister les Key Vaults soft-deleted
+az keyvault list-deleted
+
+# Purger définitivement (si purge protection désactivée)
+az keyvault purge \
+  --name kv-security-dev-xxxxx \
+  --location francecentral
+```
 
 ---
 
 ## Contribution
 
 1. Fork le projet
-2. Créer une branche feature (`git checkout -b feature/nouvelle-fonctionnalite`)
-3. Commit les changements (`git commit -m "feat: ajouter nouvelle fonctionnalité"`)
-4. Push vers la branche (`git push origin feature/nouvelle-fonctionnalite`)
+2. Créer une branche feature : `git checkout -b feature/nouvelle-fonctionnalite`
+3. Commit les changements : `git commit -m "feat: ajouter nouvelle fonctionnalite"`
+4. Push vers la branche : `git push origin feature/nouvelle-fonctionnalite`
 5. Créer une Pull Request
 
 ### Convention de Commits
 
-Utiliser le format [Conventional Commits](https://www.conventionalcommits.org/) :
-
 - `feat:` nouvelle fonctionnalité
 - `fix:` correction de bug
-- `docs:` modification documentation
-- `refactor:` refactoring code
-- `test:` ajout/modification tests
+- `docs:` modification de documentation
+- `refactor:` refactoring de code
+- `test:` ajout ou modification de tests
 
 ---
 
-## Auteur
+## Prochaine Phase
 
-## **Palou**
-
-## Licence
-
-Ce projet est à usage éducatif uniquement.
+- Phase 6 : Firewall et Réseau Avancé
 
 ---
 
-## Prochaines Phases
-
-- **Phase 6** : Sécurité Partie 2 (Azure Firewall, Hub-and-Spoke, NSG avancés)
-- **Phase 7** : Monitoring et Observabilité (Log Analytics, Application Insights, Alertes)
-- **Phase 8** : CI/CD Avancé (GitHub Actions, Multi-stage Deployments)
-- **Phase 9** : High Availability et Disaster Recovery (Traffic Manager, Backup, Réplication)
-- **Phase 10** : Kubernetes et Conteneurisation (Azure Kubernetes Service)
+Auteur : Palou

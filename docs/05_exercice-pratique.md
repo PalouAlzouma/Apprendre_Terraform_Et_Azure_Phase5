@@ -14,34 +14,34 @@ Déployer une infrastructure sécurisée complète avec :
 ## Architecture à Déployer
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│         Resource Group: rg-security-dev                 │
-│                                                         │
-│  ┌───────────────────────────────────────────────────┐ │
-│  │    VNet: vnet-security-dev (10.0.0.0/16)          │ │
-│  │                                                   │ │
-│  │  ┌──────────────┐    ┌─────────────────────────┐│ │
-│  │  │Subnet VMs    │    │Subnet Private Endpoints ││ │
-│  │  │10.0.1.0/24   │    │10.0.2.0/24              ││ │
-│  │  │              │    │                         ││ │
-│  │  │  ┌───────┐   │    │  ┌────────────────┐    ││ │
-│  │  │  │ VM    │───┼────┼──│Private Endpoint│    ││ │
-│  │  │  │+ MI   │   │    │  │   10.0.2.4     │    ││ │
-│  │  │  └───────┘   │    │  └────────┬───────┘    ││ │
-│  │  └──────────────┘    └────────────┼───────────┘│ │
-│  └───────────────────────────────────┼─────────────┘ │
-│                                      │               │
-│                              Private Link            │
-│                                      │               │
-│                           ┌──────────▼──────────┐    │
-│                           │   Key Vault         │    │
-│                           │  kv-security-dev    │    │
-│                           │                     │    │
-│                           │  Secrets:           │    │
-│                           │  • db-password      │    │
-│                           │  • api-key          │    │
-│                           └─────────────────────┘    │
-└─────────────────────────────────────────────────────────┘
++-----------------------------------------------------------+
+|         Resource Group: rg-security-dev                   |
+|                                                           |
+|  +-----------------------------------------------------+  |
+|  |    VNet: vnet-security-dev (10.0.0.0/16)            |  |
+|  |                                                     |  |
+|  |  +--------------+    +-------------------------+   |  |
+|  |  |Subnet VMs    |    |Subnet Private Endpoints |   |  |
+|  |  |10.0.1.0/24   |    |10.0.2.0/24              |   |  |
+|  |  |              |    |                         |   |  |
+|  |  |  +-------+   |    |  +----------------+    |   |  |
+|  |  |  | VM    |---+----+--| Private Endpoint|    |   |  |
+|  |  |  | + MI  |   |    |  |   10.0.2.4     |    |   |  |
+|  |  |  +-------+   |    |  +--------+-------+    |   |  |
+|  |  +--------------+    +-----------+-------------+   |  |
+|  +--------------------------------------+-------------+  |
+|                                         |               |
+|                               Private Link              |
+|                                         |               |
+|                            +-----------v-----------+    |
+|                            |   Key Vault           |    |
+|                            |  kv-security-dev      |    |
+|                            |                       |    |
+|                            |  Secrets:             |    |
+|                            |  - db-password        |    |
+|                            |  - api-key            |    |
+|                            +-----------------------+    |
++-----------------------------------------------------------+
 ```
 
 ---
@@ -66,13 +66,13 @@ export TENANT_ID=$(az account show --query tenantId -o tsv)
 
 ---
 
-## Étape 1 : Créer la Structure
+## Étape 1 : Vérifier la Structure
 
 ```bash
 cd ~/phase5-securite-partie1
 
 # Vérifier que tous les fichiers sont présents
-find . -name "*.tf" | wc -l
+find . -name "*.tf" -not -path './.git/*' | wc -l
 # Devrait afficher : 39 fichiers
 ```
 
@@ -80,30 +80,21 @@ find . -name "*.tf" | wc -l
 
 ## Étape 2 : Déployer l'Environnement DEV
 
-### 2.1 Initialiser Terraform
+Le déploiement se fait via Terraform Cloud. Il n'y a pas de `terraform apply` local. Chaque push sur la branche `main` déclenche automatiquement le workspace correspondant dans TFC.
+
+### 2.1 Déclencher le Déploiement DEV
 
 ```bash
-cd environments/dev
+cd ~/phase5-securite-partie1
 
-# Initialiser
-terraform init
-
-# Vérifier le plan
-terraform plan
+git add .
+git commit -m "feat: deploy phase5 dev environment"
+git push origin main
 ```
 
----
+Terraform Cloud détecte le push, exécute le plan et déploie l'environnement DEV automatiquement. Durée estimée : 10 à 15 minutes.
 
-### 2.2 Appliquer la Configuration
-
-```bash
-# Déployer l'infrastructure
-terraform apply -auto-approve
-
-# Durée estimée : 10-15 minutes
-```
-
-**Ressources créées :**
+Ressources créées :
 
 - 1 Resource Group
 - 1 Virtual Network
@@ -118,23 +109,27 @@ terraform apply -auto-approve
 - 1 Azure Bastion
 - 1 Storage Account
 
-**Total : ~20 ressources**
+Total : environ 20 ressources.
 
 ---
 
-### 2.3 Récupérer les Outputs
+### 2.2 Récupérer les Outputs
+
+Une fois le déploiement terminé, les outputs sont visibles dans l'interface Terraform Cloud ou via la commande suivante (lecture seule, aucun apply local) :
 
 ```bash
+cd environments/dev
 terraform output
+```
 
-# Outputs attendus :
-# key_vault_id = "/subscriptions/.../kv-security-dev-xxxxx"
-# key_vault_name = "kv-security-dev-xxxxx"
-# managed_identity_id = "/subscriptions/.../id-security-vms"
-# managed_identity_principal_id = "abcd1234-..."
-# private_endpoint_ip = "10.0.2.4"
-# vm_private_ip = "10.0.1.4"
-# bastion_name = "bastion-security-dev"
+Outputs attendus :
+
+```
+key_vault_name                = "kv-security-dev-xxxxx"
+managed_identity_principal_id = "abcd1234-..."
+private_endpoint_ip           = "10.0.2.4"
+vm_private_ip                 = "10.0.1.4"
+bastion_name                  = "bastion-security-dev"
 ```
 
 ---
@@ -145,7 +140,7 @@ terraform output
 
 ```bash
 # Se connecter à la VM via Bastion
-# (Utiliser Azure Portal → VM → Connect → Bastion)
+# Azure Portal -> VM -> Connect -> Bastion
 
 # Une fois connecté sur la VM :
 
@@ -155,14 +150,14 @@ curl -H "Metadata: true" \
 
 # Devrait retourner un token JWT
 
-# 2. Installer Azure CLI (si pas déjà fait)
+# 2. Installer Azure CLI si nécessaire
 curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
 
 # 3. Login avec Managed Identity
 az login --identity
 
 # 4. Lire un secret depuis Key Vault
-KV_NAME=$(terraform output -raw key_vault_name)
+KV_NAME="kv-security-dev-xxxxx"  # Remplacer par le nom dans les outputs TFC
 
 az keyvault secret show \
   --vault-name $KV_NAME \
@@ -181,30 +176,27 @@ az keyvault secret show \
 
 # 1. Test résolution DNS
 nslookup $KV_NAME.vault.azure.net
-
 # Devrait retourner 10.0.2.4 (IP privée)
-# Si retourne IP publique → DNS privé pas configuré ❌
+# Si retourne une IP publique : DNS privé pas configuré correctement
 
 # 2. Test connectivité HTTPS
 curl -v https://$KV_NAME.vault.azure.net
-
 # Devrait réussir
 ```
 
 ---
 
-### 3.3 Test : Accès Depuis Internet (Devrait Échouer)
+### 3.3 Test : Accès Depuis Internet (devrait échouer)
 
 ```bash
-# Depuis votre machine locale (pas la VM)
+# Depuis votre ordinateur local (pas la VM)
 
 KV_NAME="kv-security-dev-xxxxx"  # Remplacer par votre nom
 
-# Tenter d'accéder au Key Vault
 curl -v https://$KV_NAME.vault.azure.net
 
-# Devrait échouer avec timeout ou Forbidden
-# Si réussit → Accès public pas désactivé ❌
+# Erreur attendue : Connection timeout ou Forbidden
+# Si la requête réussit : accès public pas désactivé correctement
 ```
 
 ---
@@ -220,15 +212,13 @@ az keyvault secret set \
   --name "test-secret" \
   --value "test-value"
 
-# Erreur attendue : "Forbidden"
-# La VM a uniquement "Key Vault Secrets User" (lecture seule)
+# Erreur attendue : Forbidden
+# La VM a uniquement le rôle "Key Vault Secrets User" (lecture seule)
 
 # 2. Lister les secrets (devrait réussir)
 az keyvault secret list \
   --vault-name $KV_NAME \
   --output table
-
-# Devrait afficher la liste
 ```
 
 ---
@@ -240,16 +230,13 @@ az keyvault secret list \
 ```bash
 cd ~/phase5-securite-partie1
 
-# Rendre le script exécutable
 chmod +x tests/test-key-vault-access.sh
-
-# Exécuter le test
 ./tests/test-key-vault-access.sh
 
 # Résultat attendu :
-# ✅ Managed Identity configured
-# ✅ Can read secrets
-# ❌ Cannot write secrets (expected)
+# [OK]    Managed Identity configured
+# [OK]    Can read secrets
+# [ERREUR attendue] Cannot write secrets
 ```
 
 ---
@@ -258,13 +245,12 @@ chmod +x tests/test-key-vault-access.sh
 
 ```bash
 chmod +x tests/test-private-endpoint.sh
-
 ./tests/test-private-endpoint.sh
 
 # Résultat attendu :
-# ✅ DNS resolves to private IP (10.0.2.4)
-# ✅ HTTPS connection successful
-# ❌ Public access blocked (expected)
+# [OK]    DNS resolves to private IP (10.0.2.4)
+# [OK]    HTTPS connection successful
+# [OK]    Public access blocked
 ```
 
 ---
@@ -273,13 +259,12 @@ chmod +x tests/test-private-endpoint.sh
 
 ```bash
 chmod +x tests/test-rbac.sh
-
 ./tests/test-rbac.sh
 
 # Résultat attendu :
-# ✅ Read permissions verified
-# ❌ Write permissions denied (expected)
-# ✅ RBAC working correctly
+# [OK]    Read permissions verified
+# [OK]    Write permissions denied (expected)
+# [OK]    RBAC working correctly
 ```
 
 ---
@@ -287,11 +272,10 @@ chmod +x tests/test-rbac.sh
 ## Étape 5 : Ajouter un Secret
 
 ```bash
-# Depuis votre machine locale (pas la VM)
+# Depuis votre ordinateur local
 
 cd ~/phase5-securite-partie1
 
-# Utiliser le script
 chmod +x scripts/add-secret.sh
 
 ./scripts/add-secret.sh \
@@ -299,8 +283,7 @@ chmod +x scripts/add-secret.sh
   --secret-name "api-key-stripe" \
   --secret-value "sk_test_123456789"
 
-# Vérifier depuis la VM
-# SSH sur la VM puis :
+# Vérifier depuis la VM (via Bastion) :
 az keyvault secret show \
   --vault-name kv-security-dev-xxxxx \
   --name "api-key-stripe" \
@@ -312,7 +295,7 @@ az keyvault secret show \
 ## Étape 6 : Rotation de Secret
 
 ```bash
-# Depuis votre machine locale
+# Depuis votre ordinateur local
 
 ./scripts/rotate-secret.sh \
   --vault-name kv-security-dev-xxxxx \
@@ -356,7 +339,6 @@ az keyvault secret show \
 ### 8.1 Voir les Logs d'Audit
 
 ```bash
-# Requête Log Analytics
 az monitor log-analytics query \
   --workspace <workspace-id> \
   --analytics-query "
@@ -374,7 +356,6 @@ az monitor log-analytics query \
 ### 8.2 Métriques Key Vault
 
 ```bash
-# Total requests dans la dernière heure
 az monitor metrics list \
   --resource <key-vault-id> \
   --metric "TotalServiceApiHits" \
@@ -388,52 +369,21 @@ az monitor metrics list \
 
 ## Étape 9 : Déployer STAGING
 
-```bash
-cd ~/phase5-securite-partie1/environments/staging
-
-# Initialiser
-terraform init
-
-# Plan
-terraform plan
-
-# Apply
-terraform apply -auto-approve
-
-# Durée : 10-15 minutes
-```
+Le déploiement STAGING se fait également via Terraform Cloud. Vérifier dans TFC que le workspace `phase5-staging` est configuré avec auto-apply ou déclencher manuellement depuis l'interface.
 
 ---
 
 ## Étape 10 : Déployer PROD
 
-```bash
-cd ~/phase5-securite-partie1/environments/prod
-
-terraform init
-terraform plan
-terraform apply -auto-approve
-```
+Même principe pour PROD. Le workspace `phase5-prod` dans TFC attend une confirmation manuelle avant d'appliquer le plan.
 
 ---
 
 ## Étape 11 : Nettoyage
 
-```bash
-# Détruire PROD
-cd ~/phase5-securite-partie1/environments/prod
-terraform destroy -auto-approve
+Pour détruire les environnements, utiliser l'option "Destroy" disponible dans chaque workspace Terraform Cloud, ou supprimer les ressources directement depuis le portail Azure.
 
-# Détruire STAGING
-cd ../staging
-terraform destroy -auto-approve
-
-# Détruire DEV
-cd ../dev
-terraform destroy -auto-approve
-
-# Durée totale : 30-45 minutes
-```
+Ne jamais exécuter `terraform destroy` en local : tout passe par TFC.
 
 ---
 
@@ -441,9 +391,9 @@ terraform destroy -auto-approve
 
 ### Exercice 1 : Ajouter un Storage Account
 
-**Objectif :** Ajouter un Storage Account avec Private Endpoint
+Objectif : ajouter un Storage Account avec Private Endpoint.
 
-**Étapes :**
+Étapes :
 
 1. Modifier `environments/dev/main.tf`
 2. Ajouter le module `storage`
@@ -474,33 +424,33 @@ resource "azurerm_role_assignment" "vm_storage" {
 
 ### Exercice 2 : Rotation Automatique
 
-**Objectif :** Créer une Azure Function qui rotate les secrets tous les 90 jours
+Objectif : créer une Azure Function qui effectue la rotation des secrets tous les 90 jours.
 
-**Étapes :**
+Étapes :
 
 1. Créer une Function App
-2. Donner "Key Vault Secrets Officer" à la Function
-3. Code de rotation dans la Function
-4. Timer trigger tous les 90 jours
+2. Donner le rôle "Key Vault Secrets Officer" à la Function
+3. Écrire le code de rotation dans la Function
+4. Configurer un timer trigger tous les 90 jours
 
 ---
 
 ### Exercice 3 : Multi-Environment
 
-**Objectif :** Configurer VNet Peering entre DEV et STAGING
+Objectif : configurer VNet Peering entre DEV et STAGING.
 
-**Étapes :**
+Étapes :
 
-1. Créer VNet Peering
-2. Lier Private DNS Zone aux deux VNets
-3. Tester connectivité inter-environnements
+1. Créer le VNet Peering
+2. Lier la Private DNS Zone aux deux VNets
+3. Tester la connectivité inter-environnements
 
 ---
 
 ## Checklist Finale
 
 ```
-☐ Infrastructure DEV déployée
+☐ Infrastructure DEV déployée via TFC
 ☐ Tests de sécurité passés
 ☐ Managed Identity fonctionne
 ☐ Private Endpoint configuré
@@ -516,24 +466,22 @@ resource "azurerm_role_assignment" "vm_storage" {
 
 ## Ressources Additionnelles
 
-**Documentation officielle :**
+Documentation officielle :
 
 - [Azure Key Vault Best Practices](https://learn.microsoft.com/azure/key-vault/general/best-practices)
 - [Managed Identities](https://learn.microsoft.com/azure/active-directory/managed-identities-azure-resources/overview)
 - [Private Link](https://learn.microsoft.com/azure/private-link/private-link-overview)
 
-**Terraform :**
+Terraform :
 
 - [azurerm_key_vault](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/key_vault)
 - [azurerm_private_endpoint](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/private_endpoint)
 
 ---
 
-## Félicitations !
+## Phase 5 complétée
 
-Vous avez complété la Phase 5 avec succès !
-
-**Compétences acquises :**
+Compétences acquises :
 
 - Gestion des secrets avec Key Vault
 - Managed Identities
@@ -541,7 +489,7 @@ Vous avez complété la Phase 5 avec succès !
 - RBAC avancé
 - Zero-trust networking
 
-**Prochaine phase :** Phase 6 - Sécurité Partie 2
+Prochaine phase : Phase 6 - Sécurité Partie 2
 
 ---
 

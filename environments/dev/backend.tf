@@ -1,15 +1,15 @@
 # ========================================
 # BACKEND CONFIGURATION
 # ========================================
-# Configuration pour Terraform Cloud (optionnel)
+# Configuration pour Terraform Cloud
 # Commenter ce fichier si vous utilisez le backend local
 
 terraform {
   backend "remote" {
-    organization = "palou-terraform-azure-1-12-phase5"  # Remplacer par votre organisation TFC
-    
+    organization = "<votre-organisation-tfc>"
+
     workspaces {
-      name = "phase5-security-dev"
+      name = "phase5-dev"
     }
   }
 }

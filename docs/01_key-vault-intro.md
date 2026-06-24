@@ -2,11 +2,11 @@
 
 ## Qu'est-ce qu'Azure Key Vault ?
 
-Azure Key Vault est un **service cloud de gestion centralisée des secrets** qui permet de stocker, gérer et accéder de manière sécurisée à :
+Azure Key Vault est un service cloud de gestion centralisée des secrets qui permet de stocker, gérer et accéder de manière sécurisée à :
 
-- **Secrets** : Mots de passe, chaînes de connexion, clés API
-- **Clés cryptographiques** : Clés de chiffrement RSA/EC
-- **Certificats** : Certificats X.509 pour TLS/SSL
+- Secrets : mots de passe, chaînes de connexion, clés API
+- Clés cryptographiques : clés de chiffrement RSA/EC
+- Certificats : certificats X.509 pour TLS/SSL
 
 ---
 
@@ -14,16 +14,16 @@ Azure Key Vault est un **service cloud de gestion centralisée des secrets** qui
 
 ### Problème : Gestion Manuelle des Secrets
 
-**Sans Key Vault :**
+Sans Key Vault :
 
 ```hcl
 # MAUVAIS : Secret en clair dans le code
 resource "azurerm_postgresql_server" "main" {
-  administrator_login_password = "P@ssw0rd123!"  # ❌ DANGEREUX
+  administrator_login_password = "P@ssw0rd123!"  # DANGEREUX
 }
 ```
 
-**Problèmes :**
+Problèmes :
 
 - Secrets visibles dans le code source
 - Secrets dans Git (risque de fuite)
@@ -35,7 +35,7 @@ resource "azurerm_postgresql_server" "main" {
 
 ### Solution : Azure Key Vault
 
-**Avec Key Vault :**
+Avec Key Vault :
 
 ```hcl
 # 1. Stocker le secret dans Key Vault
@@ -49,7 +49,7 @@ resource "azurerm_key_vault_secret" "db_password" {
 # Aucun secret en clair dans le code !
 ```
 
-**Avantages :**
+Avantages :
 
 - Secrets centralisés et chiffrés
 - Accès contrôlé par RBAC
@@ -77,8 +77,8 @@ resource "azurerm_key_vault_secret" "db_password" {
 │  ┌──────────────────────────────────────────────────────┐    │
 │  │              Access Control (RBAC)                   │    │
 │  │                                                      │    │
-│  │  • VM Managed Identity  → Get Secrets                │    │
-│  │  • Admin User           → All Permissions            │    │
+│  │  • VM Managed Identity  -> Get Secrets               │    │
+│  │  • Admin User           -> All Permissions           │    │
 │  └──────────────────────────────────────────────────────┘    │
 │                                                               │
 │  ┌──────────────────────────────────────────────────────┐    │
@@ -96,8 +96,8 @@ resource "azurerm_key_vault_secret" "db_password" {
 
 ### 1. Chiffrement
 
-**Au repos :** AES-256
-**En transit :** TLS 1.2+
+Au repos : AES-256
+En transit : TLS 1.2+
 
 ### 2. Contrôle d'Accès RBAC
 
@@ -109,11 +109,11 @@ resource "azurerm_role_assignment" "vm_secrets_user" {
 }
 ```
 
-**Rôles intégrés :**
+Rôles intégrés :
 
-- `Key Vault Administrator` : Toutes permissions
-- `Key Vault Secrets User` : Lecture seule
-- `Key Vault Secrets Officer` : Gestion secrets
+- `Key Vault Administrator` : toutes permissions
+- `Key Vault Secrets User` : lecture seule
+- `Key Vault Secrets Officer` : gestion secrets
 
 ### 3. Private Endpoints
 
@@ -137,36 +137,37 @@ resource "azurerm_key_vault" "main" {
 
 ### À Faire
 
-1. **Activer RBAC** au lieu d'Access Policies
-2. **Utiliser Private Endpoints** en production
-3. **Activer Purge Protection** en production
-4. **Monitorer les accès** via Azure Monitor
-5. **Rotations régulières** des secrets
+1. Activer RBAC au lieu d'Access Policies
+2. Utiliser Private Endpoints en production
+3. Activer Purge Protection en production
+4. Monitorer les accès via Azure Monitor
+5. Effectuer des rotations régulières des secrets
 
 ### À Éviter
 
 1. Stocker des secrets ailleurs que dans Key Vault
 2. Donner des permissions trop larges
-3. Négliger l'audit des accès 4. Mélanger les environnements dans un seul vault
+3. Négliger l'audit des accès
+4. Mélanger les environnements dans un seul vault
 
 ---
 
 ## Tarification
 
-| Tier         | Prix             | Caractéristiques   |
-| ------------ | ---------------- | ------------------ |
-| **Standard** | ~0.03€ / 10K ops | Software-protected |
-| **Premium**  | +1€/mois         | HSM-backed keys    |
+| Tier     | Prix             | Caractéristiques   |
+| -------- | ---------------- | ------------------ |
+| Standard | ~0.03€ / 10K ops | Software-protected |
+| Premium  | +1€/mois         | HSM-backed keys    |
 
-**Exemple :** 100K opérations/jour = ~9€/mois
+Exemple : 100K opérations/jour = ~9€/mois
 
 ---
 
 ## Prochaines Étapes
 
-- **Doc 2** : Managed Identities (accès sans secrets)
-- **Doc 3** : Private Endpoints (isolation réseau)
-- **Doc 4** : RBAC Avancé
+- Doc 2 : Managed Identities (accès sans secrets)
+- Doc 3 : Private Endpoints (isolation réseau)
+- Doc 4 : RBAC Avancé
 
 ---
 
